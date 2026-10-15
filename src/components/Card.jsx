@@ -6,11 +6,11 @@ const Card = ({product}) => {
     const isAppliance = product.category.name==="Appliances"
 
     return (
-        <div className="flex justify-center p-6 bg-black text-red-50 ">
-            <div className="bg-zinc-950 p-4  rounded-lg hover:shadow-md shadow-red-900/50">
+        <div className="flex justify-center p-6 bg-zinc-950 text-red-50 ">
+            <div className="bg-zinc-920 p-4  rounded-lg hover:shadow-md shadow-red-900/50">
                 <div className="rounded relative">
                     <span
-                        className="text-xs  font-bold absolute border border-blue-500 rounded-3xl p-1 top-2 left-2 bg-blue-500/20 text-blue-100 ">{product.category.name} </span>
+                        className="text-xs  font-bold absolute border border-blue-500  rounded-3xl p-1 top-2 right-2 bg-blue-500/20 text-blue-100 ">{product.category.name} </span>
 
                     <img src={product.image} alt="product image" className="h-[200px] w-[250px] bg-zinc-800 rounded-4xl"/>
 
