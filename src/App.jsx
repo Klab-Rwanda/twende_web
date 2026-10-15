@@ -3,6 +3,8 @@ import Navbar from "./components/Navbar.jsx";
 import Home from "./pages/Home.jsx";
 import {BrowserRouter, Route, Routes} from "react-router-dom";
 import {About} from "./pages/About.jsx";
+import {Footer} from "./components/Footer.jsx";
+import {Products} from "./pages/Products.jsx";
 
 function App() {
   return( <>
@@ -13,7 +15,9 @@ function App() {
       <Routes>
         <Route path="/" element={<Home/>}/>
         <Route path="/about" element={<About/>}/>
+        <Route path="/products" element={<Products/>}/>
       </Routes>
+      <Footer/>
     </BrowserRouter>
   </>);
 }
