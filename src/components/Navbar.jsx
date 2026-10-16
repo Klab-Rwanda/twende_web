@@ -14,7 +14,7 @@ const Navbar = () => {
         <NavLink to="/products"><li className="hover:text-red-500 hover:font-semibold">Products</li></NavLink>
 
     </ul>
-    <span className="text-black"><Button  buttonText="Login"/></span>
+    <span className="text-black"><NavLink to="/login"><Button  buttonText="Login"/></NavLink> </span>
   </nav>;
 };
 
