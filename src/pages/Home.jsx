@@ -1,7 +1,7 @@
 import Card from "../components/Card.jsx";
 import { useState, useEffect } from "react";
 import { getAllProducts } from "../api/products.js";
-import Button from "../components/Button.jsx";
+import {Link} from "react-router-dom";
 
 const Home = () => {
     const [prod, setProd] = useState([]);
@@ -40,7 +40,7 @@ const Home = () => {
                 <h3 className="text-zinc-500 text-[15px]">Discover quality products at prices you'll love. Everything you need, all in <br/>one place  </h3>
             </div>
             <div className="flex flex-col items-center justify-center px-5 py-8 text-center">
-                <button className="bg-red-500 font-semibold px-3 py-3 rounded-3xl">Explore Products</button>
+                <Link to="/products"><button className="bg-red-500 font-semibold px-3 py-3 rounded-3xl ">Explore Products</button></Link>
             </div>
 
             {loading && <p className="text-center text-zinc-400">Loading products...</p>}
