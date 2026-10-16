@@ -5,6 +5,7 @@ import {BrowserRouter, Route, Routes} from "react-router-dom";
 import {About} from "./pages/About.jsx";
 import {Footer} from "./components/Footer.jsx";
 import {Products} from "./pages/Products.jsx";
+import {Login} from "./pages/Login.jsx";
 
 function App() {
   return( <>
@@ -16,6 +17,7 @@ function App() {
         <Route path="/" element={<Home/>}/>
         <Route path="/about" element={<About/>}/>
         <Route path="/products" element={<Products/>}/>
+        <Route path="/login" element={<Login/>}/>
       </Routes>
       <Footer/>
     </BrowserRouter>
