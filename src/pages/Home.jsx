@@ -22,6 +22,8 @@ const Home = () => {
         }
     };
 
+
+
     useEffect(() => {
         fetchProducts();
     }, []);
