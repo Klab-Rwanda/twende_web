@@ -22,10 +22,12 @@ export const Footer = () => {
                                 placeholder="Enter your email"
                                 className="bg-transparent px-3 py-1 text-sm outline-none w-full text-zinc-200 placeholder-zinc-500"
                             />
-                            <button className="bg-red-500 hover:bg-red-600 text-white text-xs font-semibold px-4 py-2 rounded-full transition">
+                            <button
+                                className="bg-red-500 hover:bg-red-600 text-white text-xs font-semibold px-4 py-2 rounded-full transition">
                                 Subscribe
                             </button>
                         </div>
+                        
                     </div>
                 </div>
 
@@ -33,7 +35,8 @@ export const Footer = () => {
                 <div>
                     <h3 className="text-red-500 font-bold mb-4">Shop</h3>
                     <ul className="space-y-2 text-sm text-zinc-400">
-                        <li className="hover:text-white cursor-pointer transition"><Link to="/products">All Products</Link></li>
+                        <li className="hover:text-white cursor-pointer transition"><Link to="/products">All
+                            Products</Link></li>
 
                     </ul>
                 </div>
@@ -42,7 +45,9 @@ export const Footer = () => {
                 <div>
                     <h3 className="text-red-500 font-bold mb-4">Company</h3>
                     <ul className="space-y-2 text-sm text-zinc-400">
-                        <Link to="/about"><li className="hover:text-white cursor-pointer transition">About us</li></Link>
+                        <Link to="/about">
+                            <li className="hover:text-white cursor-pointer transition">About us</li>
+                        </Link>
 
                     </ul>
                 </div>
