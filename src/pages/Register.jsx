@@ -1,5 +1,7 @@
 export const Register = () => {
     return (
-        <div></div>
+        <div className="h-screen bg-zinc-950">
+            Register
+        </div>
     )
 }
