@@ -1,4 +1,5 @@
 import Button from "../components/Button.jsx";
+import {Link} from "react-router-dom";
 
 export const Login = () => {
     return (
@@ -30,7 +31,7 @@ export const Login = () => {
                         </label>
                         <input
                             type="password"
-                            placeholder="••••••••"
+                            placeholder="*********"
                             className="bg-zinc-800/80 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-red-500 transition"
                         />
                     </div>
@@ -40,11 +41,11 @@ export const Login = () => {
                     </div>
                 </form>
 
-                {/* Footer link */}
+
                 <p className="text-center text-zinc-500 text-xs mt-6">
                     Don't have an account?{" "}
                     <span className="text-red-500 hover:underline cursor-pointer">
-                        Sign up
+                        <Link to="/register">Sign up</Link>
                     </span>
                 </p>
             </div>
