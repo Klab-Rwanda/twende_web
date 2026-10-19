@@ -1,7 +1,6 @@
 
 import { createContext, useContext, useState } from "react";
 
-// 1. Create the context
 const CartContext = createContext(null);
 
 export const CartProvider = ({ children }) => {
