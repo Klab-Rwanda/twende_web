@@ -27,7 +27,7 @@ export const CartProvider = ({ children }) => {
         });
     };
 
-    // Remove a product completely
+
     const removeFromCart = (productId) => {
         setCartItems((previousItems) =>
             previousItems.filter((item) => item.id !== productId)
