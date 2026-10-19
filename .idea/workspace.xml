@@ -4,16 +4,8 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="08c7aad1-1a1d-48b9-beb6-f4664cc56908" name="Changes" comment="update home page">
-      <change afterPath="$PROJECT_DIR$/src/context/CartContext.js" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/pages/Product.jsx" afterDir="false" />
+    <list default="true" id="08c7aad1-1a1d-48b9-beb6-f4664cc56908" name="Changes" comment="cart context to be implemented">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/App.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/App.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/Navbar.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/Navbar.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/Login.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/Login.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/Register.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/Register.jsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -98,7 +90,8 @@
       <workItem from="1792140617823" duration="182000" />
       <workItem from="1792140848799" duration="7037000" />
       <workItem from="1792217372791" duration="3087000" />
-      <workItem from="1792310511501" duration="1455000" />
+      <workItem from="1792310511501" duration="2882000" />
+      <workItem from="1792412722336" duration="560000" />
     </task>
     <task id="LOCAL-00001" summary="improve about page">
       <option name="closed" value="true" />
@@ -260,7 +253,55 @@
       <option name="project" value="LOCAL" />
       <updated>1792141208153</updated>
     </task>
-    <option name="localTasksCounter" value="21" />
+    <task id="LOCAL-00021" summary="updated login">
+      <option name="closed" value="true" />
+      <created>1792318544341</created>
+      <option name="number" value="00021" />
+      <option name="presentableId" value="LOCAL-00021" />
+      <option name="project" value="LOCAL" />
+      <updated>1792318544432</updated>
+    </task>
+    <task id="LOCAL-00022" summary="updated navbar">
+      <option name="closed" value="true" />
+      <created>1792318557193</created>
+      <option name="number" value="00022" />
+      <option name="presentableId" value="LOCAL-00022" />
+      <option name="project" value="LOCAL" />
+      <updated>1792318557193</updated>
+    </task>
+    <task id="LOCAL-00023" summary="updated libraries">
+      <option name="closed" value="true" />
+      <created>1792318571575</created>
+      <option name="number" value="00023" />
+      <option name="presentableId" value="LOCAL-00023" />
+      <option name="project" value="LOCAL" />
+      <updated>1792318571575</updated>
+    </task>
+    <task id="LOCAL-00024" summary="updated register">
+      <option name="closed" value="true" />
+      <created>1792318582061</created>
+      <option name="number" value="00024" />
+      <option name="presentableId" value="LOCAL-00024" />
+      <option name="project" value="LOCAL" />
+      <updated>1792318582061</updated>
+    </task>
+    <task id="LOCAL-00025" summary="updated products page">
+      <option name="closed" value="true" />
+      <created>1792318591576</created>
+      <option name="number" value="00025" />
+      <option name="presentableId" value="LOCAL-00025" />
+      <option name="project" value="LOCAL" />
+      <updated>1792318591576</updated>
+    </task>
+    <task id="LOCAL-00026" summary="cart context to be implemented">
+      <option name="closed" value="true" />
+      <created>1792318615809</created>
+      <option name="number" value="00026" />
+      <option name="presentableId" value="LOCAL-00026" />
+      <option name="project" value="LOCAL" />
+      <updated>1792318615809</updated>
+    </task>
+    <option name="localTasksCounter" value="27" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -278,6 +319,12 @@
     <MESSAGE value="created register page" />
     <MESSAGE value="update products page" />
     <MESSAGE value="update home page" />
-    <option name="LAST_COMMIT_MESSAGE" value="update home page" />
+    <MESSAGE value="updated app" />
+    <MESSAGE value="updated navbar" />
+    <MESSAGE value="updated libraries" />
+    <MESSAGE value="updated register" />
+    <MESSAGE value="updated products page" />
+    <MESSAGE value="cart context to be implemented" />
+    <option name="LAST_COMMIT_MESSAGE" value="cart context to be implemented" />
   </component>
 </project>
