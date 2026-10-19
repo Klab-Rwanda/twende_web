@@ -40,7 +40,6 @@ export const CartProvider = ({ children }) => {
         0
     );
 
-    // Calculate total price
     const cartTotal = cartItems.reduce(
         (total, item) => total + item.price * item.quantity,
         0
