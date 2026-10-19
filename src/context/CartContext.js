@@ -62,7 +62,6 @@ export const CartProvider = ({ children }) => {
     );
 };
 
-// 4. Custom hook for using the context
 export const useCart = () => {
     const context = useContext(CartContext);
 
