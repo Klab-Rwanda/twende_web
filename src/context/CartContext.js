@@ -8,7 +8,6 @@ const CartContext = createContext(null);
 export const CartProvider = ({ children }) => {
     const [cartItems, setCartItems] = useState([]);
 
-    // Add a product to the cart
     const addToCart = (product) => {
         setCartItems((previousItems) => {
             const existingItem = previousItems.find(
