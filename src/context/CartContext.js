@@ -46,7 +46,6 @@ export const CartProvider = ({ children }) => {
         0
     );
 
-    // 3. Share state and functions
     return (
         <CartContext.Provider
             value={{
