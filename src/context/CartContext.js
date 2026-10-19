@@ -4,7 +4,6 @@ import { createContext, useContext, useState } from "react";
 // 1. Create the context
 const CartContext = createContext(null);
 
-// 2. Create the Provider
 export const CartProvider = ({ children }) => {
     const [cartItems, setCartItems] = useState([]);
 
