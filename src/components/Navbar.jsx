@@ -9,7 +9,7 @@ const Navbar = () => {
       <h2 className="text-2xl text-zinc-950 font-black  tracking-tight">
         EASY <span className="text-red-500">SHOP</span>
       </h2>
-      <ul className="flex gap-4  font-thin scale-90 hover:scale-98 hover:transition-all hover:duration-300">
+      <ul className="flex gap-4  font-thin scale-90 hover:scale-98 hover:transition-all hover:duration-300 ">
 
           <li className="hover:text-red-500 hover:font-semibold"><NavLink to="/">Home</NavLink></li>
 
@@ -24,7 +24,7 @@ const Navbar = () => {
     </div>
     <div className="relative">
       <FaSearch className="text-gray-300 absolute left-[10px] mt-[5px]"/>
-      <input type="search" className="text-[15px] border border-gray-300 px-8 py-0.5 rounded-3xl"
+      <input type="search" className="text-[15px] border border-gray-300 px-8 py-0.5 rounded-3xl outline-none focus:border-red-500"
              placeholder="Enter your product..."/>
     </div>
     <span className="text-black"><NavLink to="/login"><Button buttonText="Login"/></NavLink> </span>
