@@ -1,16 +1,33 @@
 import Button from "../components/Button.jsx";
-import {Link} from "react-router-dom";
+import {Link, useNavigate} from "react-router-dom";
 import {useState} from "react";
 import {useForm} from "react-hook-form";
+import {registerUser} from "../api/auth.js";
+import {zodResolver} from "@hookform/resolvers/zod";
+import {registrationSchema} from "../validations/authValidations.js";
 
 
 export const Register = () => {
 
-    const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm();
+    const { register,
+        handleSubmit,
+        watch,
+        formState: { errors, isSubmitting } } = useForm({
+        resolver:zodResolver(registrationSchema)
+    });
     const password = watch("password");
     const [error, setError] = useState("");
 
-    const onSubmit = (data) =>{
+    const navigate = useNavigate()
+
+    const onSubmit = async (data) =>{
+        setError("")
+        try{
+            await registerUser(data)
+            navigate("/login")
+        }catch(e){
+            setError(e.message)
+        }
 
     }
 
@@ -27,6 +44,11 @@ export const Register = () => {
                     </p>
                 </div>
 
+                {error && (
+                    <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs text-center">
+                        {error}
+                    </div>
+                )}
 
                 <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
 
@@ -36,7 +58,7 @@ export const Register = () => {
                         </label>
                         <input
                             type="name"
-                            {...register("name",{required:"Name is reuired"})}
+                            {...register("name",{required:"Name is required"})}
                             className="bg-zinc-800/80 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-red-500 transition"
                         />
 
@@ -50,7 +72,7 @@ export const Register = () => {
                         </label>
                         <input
                             type="email"
-                            {...register("email",{required:"Email is reuired"})}
+                            {...register("email",{required:"Email is required"})}
                             placeholder="blaise@klab.com"
                             className="bg-zinc-800/80 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 outline-none focus:border-red-500 transition"
                         />
@@ -84,7 +106,7 @@ export const Register = () => {
                     </div>
 
                     <div className="mt-2">
-                        <Button onClick={handleLogin} buttonText={} type="submit"/>
+                        <Button  buttonText={isSubmitting?"Registering...":"Register"} type="submit"/>
                     </div>
                 </form>
 
