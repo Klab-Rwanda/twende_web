@@ -34,7 +34,6 @@ export const CartProvider = ({ children }) => {
         );
     };
 
-    // Calculate total number of items
     const cartCount = cartItems.reduce(
         (total, item) => total + item.quantity,
         0
