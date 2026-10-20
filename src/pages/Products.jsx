@@ -1,6 +1,7 @@
 import {getAllProducts} from "../api/products.js";
 import {useEffect, useState} from "react";
 import Card from "../components/Card.jsx";
+import {Link} from "react-router-dom";
 
 export const Products = () => {
 
@@ -32,7 +33,7 @@ export const Products = () => {
             </div>
             <div className="bg-zinc-900 flex flex-row">
            {products.map( (product) => (
-                    <Card key={product._id} product={product} />
+               <Link key={product._id} to={`/products/${product._id}`}><Card key={product._id} product={product} /></Link>
                 ))}
 
             </div>
