@@ -4,8 +4,8 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="08c7aad1-1a1d-48b9-beb6-f4664cc56908" name="Changes" comment="fix issues in register page">
-      <change afterPath="$PROJECT_DIR$/src/pages/CreateProduct.jsx" afterDir="false" />
+    <list default="true" id="08c7aad1-1a1d-48b9-beb6-f4664cc56908" name="Changes" comment="create  products page (to be implemented)">
+      <change afterPath="$PROJECT_DIR$/src/pages/ProductDetails.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -96,15 +96,7 @@
       <workItem from="1792414003319" duration="1708000" />
       <workItem from="1792415803904" duration="139000" />
       <workItem from="1792416067909" duration="4676000" />
-      <workItem from="1792442981583" duration="5014000" />
-    </task>
-    <task id="LOCAL-00002" summary="improve about button component">
-      <option name="closed" value="true" />
-      <created>1792052695478</created>
-      <option name="number" value="00002" />
-      <option name="presentableId" value="LOCAL-00002" />
-      <option name="project" value="LOCAL" />
-      <updated>1792052695478</updated>
+      <workItem from="1792442981583" duration="6303000" />
     </task>
     <task id="LOCAL-00003" summary="dont know wtf this is">
       <option name="closed" value="true" />
@@ -490,14 +482,21 @@
       <option name="project" value="LOCAL" />
       <updated>1792448910113</updated>
     </task>
-    <option name="localTasksCounter" value="51" />
+    <task id="LOCAL-00051" summary="create  products page (to be implemented)">
+      <option name="closed" value="true" />
+      <created>1792448990249</created>
+      <option name="number" value="00051" />
+      <option name="presentableId" value="LOCAL-00051" />
+      <option name="project" value="LOCAL" />
+      <updated>1792448990249</updated>
+    </task>
+    <option name="localTasksCounter" value="52" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="footer component created" />
     <MESSAGE value="finishing home page" />
     <MESSAGE value="updates" />
     <MESSAGE value="created login page" />
@@ -522,6 +521,7 @@
     <MESSAGE value="add auth validations for zod" />
     <MESSAGE value="integrate login backend with frontend" />
     <MESSAGE value="fix issues in register page" />
-    <option name="LAST_COMMIT_MESSAGE" value="fix issues in register page" />
+    <MESSAGE value="create  products page (to be implemented)" />
+    <option name="LAST_COMMIT_MESSAGE" value="create  products page (to be implemented)" />
   </component>
 </project>
