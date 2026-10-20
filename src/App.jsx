@@ -7,6 +7,7 @@ import {Footer} from "./components/Footer.jsx";
 import {Products} from "./pages/Products.jsx";
 import {Login} from "./pages/Login.jsx";
 import {Register} from "./pages/Register.jsx";
+import {ProductDetails} from "./pages/ProductDetails.jsx";
 
 function App() {
   return( <>
@@ -18,6 +19,7 @@ function App() {
         <Route path="/" element={<Home/>}/>
         <Route path="/about" element={<About/>}/>
         <Route path="/products" element={<Products/>}/>
+        <Route path="/products/:id" element={<ProductDetails/>}/>
         <Route path="/login" element={<Login/>}/>
         <Route path="/register" element={<Register/>}/>
       </Routes>
