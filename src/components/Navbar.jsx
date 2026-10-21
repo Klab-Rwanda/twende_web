@@ -4,6 +4,12 @@ import {NavLink} from "react-router-dom";
 import {FaSearch} from "react-icons/fa";
 
 const Navbar = () => {
+
+  const token = localStorage.getItem("token");
+
+
+
+
   return <nav className="flex justify-between bg-white px-4 py-2">
     <div className="flex gap-5 items-center ">
       <h2 className="text-2xl text-zinc-950 font-black  tracking-tight">
@@ -27,7 +33,7 @@ const Navbar = () => {
       <input type="search" className="text-[15px] border border-gray-300 px-8 py-0.5 rounded-3xl outline-none focus:border-red-500"
              placeholder="Enter your product..."/>
     </div>
-    <span className="text-black"><NavLink to="/login"><Button buttonText="Login"/></NavLink> </span>
+    <span className="text-black"><NavLink to="/login"><Button buttonText={token?`logout`:`Login`}/></NavLink> </span>
   </nav>;
 };
 
