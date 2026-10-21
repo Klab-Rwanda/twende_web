@@ -4,6 +4,7 @@ import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {loginSchema} from "../validations/authValidations.js";
 import {loginUser} from "../api/auth.js";
+import {useState} from "react";
 
 export const Login = () => {
     const {register,handleSubmit,watch, formState:{
@@ -11,6 +12,8 @@ export const Login = () => {
     }} = useForm({
         resolver:zodResolver(loginSchema)
     })
+
+    const[serverError, setServerError] = useState("");
 
     const navigate = useNavigate();
 
@@ -20,11 +23,16 @@ export const Login = () => {
         try{
             const response = await loginUser({email:email,password:password})
             const token = response.token || response.data?.token
-            navigate("/")
-            return response.data
+
+            if(token){
+                localStorage.setItem("token",token)
+                navigate("/")
+            }else{
+                setServerError("No token received from server")
+            }
 
         }catch(e){
-
+            setServerError(e.message);
         }
     }
     return (
