@@ -19,7 +19,7 @@ export const Login = () => {
     const login = async ({email,password})=>{
         try{
             const response = await loginUser({email:email,password:password})
-            localStorage.setItem("token",response.data.token)
+            const token = response.token || response.data?.token
             navigate("/")
             return response.data
 
