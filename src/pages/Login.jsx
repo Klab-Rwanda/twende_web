@@ -1,5 +1,5 @@
 import Button from "../components/Button.jsx";
-import {Link} from "react-router-dom";
+import {Link, useNavigate} from "react-router-dom";
 import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {loginSchema} from "../validations/authValidations.js";
@@ -12,13 +12,17 @@ export const Login = () => {
         resolver:zodResolver(loginSchema)
     })
 
+    const navigate = useNavigate();
+
 
 
     const login = async ({email,password})=>{
         try{
             const response = await loginUser({email:email,password:password})
             localStorage.setItem("token",response.data.token)
+            navigate("/")
             return response.data
+
         }catch(e){
 
         }
