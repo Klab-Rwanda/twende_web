@@ -1,6 +1,6 @@
 import axios from "axios"
 
-const client = await axios.create({
+const client = axios.create({
     baseURL:"http://localhost:4000/api"
 })
 

@@ -4,9 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="08c7aad1-1a1d-48b9-beb6-f4664cc56908" name="Changes" comment="update login storing token">
+    <list default="true" id="08c7aad1-1a1d-48b9-beb6-f4664cc56908" name="Changes" comment="update navbar">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/Navbar.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/Navbar.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/api/client.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/api/client.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -97,15 +97,7 @@
       <workItem from="1792415803904" duration="139000" />
       <workItem from="1792416067909" duration="4676000" />
       <workItem from="1792442981583" duration="6874000" />
-      <workItem from="1792534666073" duration="7445000" />
-    </task>
-    <task id="LOCAL-00016" summary="updates">
-      <option name="closed" value="true" />
-      <created>1792137318711</created>
-      <option name="number" value="00016" />
-      <option name="presentableId" value="LOCAL-00016" />
-      <option name="project" value="LOCAL" />
-      <updated>1792137318711</updated>
+      <workItem from="1792534666073" duration="8401000" />
     </task>
     <task id="LOCAL-00017" summary="created login page">
       <option name="closed" value="true" />
@@ -491,14 +483,21 @@
       <option name="project" value="LOCAL" />
       <updated>1792575857434</updated>
     </task>
-    <option name="localTasksCounter" value="65" />
+    <task id="LOCAL-00065" summary="update navbar">
+      <option name="closed" value="true" />
+      <created>1792576112717</created>
+      <option name="number" value="00065" />
+      <option name="presentableId" value="LOCAL-00065" />
+      <option name="project" value="LOCAL" />
+      <updated>1792576112717</updated>
+    </task>
+    <option name="localTasksCounter" value="66" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="updated products page" />
     <MESSAGE value="cart context to be implemented" />
     <MESSAGE value="update navbar to fix focus on input tag" />
     <MESSAGE value="updated card elements" />
@@ -523,6 +522,7 @@
     <MESSAGE value="create product" />
     <MESSAGE value="update product function" />
     <MESSAGE value="update login storing token" />
-    <option name="LAST_COMMIT_MESSAGE" value="update login storing token" />
+    <MESSAGE value="update navbar" />
+    <option name="LAST_COMMIT_MESSAGE" value="update navbar" />
   </component>
 </project>
