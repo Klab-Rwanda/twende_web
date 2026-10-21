@@ -46,6 +46,12 @@ export const Login = () => {
                 </div>
 
 
+                {serverError && (
+                    <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs text-center">
+                        {serverError}
+                    </div>
+                )}
+
                 <form className="flex flex-col gap-5" onSubmit={handleSubmit(login)}>
                     <div className="flex flex-col gap-1.5">
                         <label className="text-xs font-semibold text-zinc-300">

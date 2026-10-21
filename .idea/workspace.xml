@@ -4,13 +4,8 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="08c7aad1-1a1d-48b9-beb6-f4664cc56908" name="Changes" comment="product details">
-      <change afterPath="$PROJECT_DIR$/src/validations/productValidation.js" afterDir="false" />
+    <list default="true" id="08c7aad1-1a1d-48b9-beb6-f4664cc56908" name="Changes" comment="update login storing token">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/App.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/App.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/api/products.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/api/products.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/CreateProduct.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/CreateProduct.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/Login.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/Login.jsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -101,63 +96,7 @@
       <workItem from="1792415803904" duration="139000" />
       <workItem from="1792416067909" duration="4676000" />
       <workItem from="1792442981583" duration="6874000" />
-      <workItem from="1792534666073" duration="6663000" />
-    </task>
-    <task id="LOCAL-00007" summary="updates">
-      <option name="closed" value="true" />
-      <created>1792055959082</created>
-      <option name="number" value="00007" />
-      <option name="presentableId" value="LOCAL-00007" />
-      <option name="project" value="LOCAL" />
-      <updated>1792055959082</updated>
-    </task>
-    <task id="LOCAL-00008" summary="updates">
-      <option name="closed" value="true" />
-      <created>1792055970220</created>
-      <option name="number" value="00008" />
-      <option name="presentableId" value="LOCAL-00008" />
-      <option name="project" value="LOCAL" />
-      <updated>1792055970220</updated>
-    </task>
-    <task id="LOCAL-00009" summary="updates">
-      <option name="closed" value="true" />
-      <created>1792055975612</created>
-      <option name="number" value="00009" />
-      <option name="presentableId" value="LOCAL-00009" />
-      <option name="project" value="LOCAL" />
-      <updated>1792055975612</updated>
-    </task>
-    <task id="LOCAL-00010" summary="updates">
-      <option name="closed" value="true" />
-      <created>1792055982537</created>
-      <option name="number" value="00010" />
-      <option name="presentableId" value="LOCAL-00010" />
-      <option name="project" value="LOCAL" />
-      <updated>1792055982537</updated>
-    </task>
-    <task id="LOCAL-00011" summary="updates">
-      <option name="closed" value="true" />
-      <created>1792055991708</created>
-      <option name="number" value="00011" />
-      <option name="presentableId" value="LOCAL-00011" />
-      <option name="project" value="LOCAL" />
-      <updated>1792055991708</updated>
-    </task>
-    <task id="LOCAL-00012" summary="updates">
-      <option name="closed" value="true" />
-      <created>1792137267516</created>
-      <option name="number" value="00012" />
-      <option name="presentableId" value="LOCAL-00012" />
-      <option name="project" value="LOCAL" />
-      <updated>1792137267529</updated>
-    </task>
-    <task id="LOCAL-00013" summary="updates">
-      <option name="closed" value="true" />
-      <created>1792137282919</created>
-      <option name="number" value="00013" />
-      <option name="presentableId" value="LOCAL-00013" />
-      <option name="project" value="LOCAL" />
-      <updated>1792137282919</updated>
+      <workItem from="1792534666073" duration="7105000" />
     </task>
     <task id="LOCAL-00014" summary="updates">
       <option name="closed" value="true" />
@@ -495,19 +434,69 @@
       <option name="project" value="LOCAL" />
       <updated>1792539189030</updated>
     </task>
-    <option name="localTasksCounter" value="56" />
+    <task id="LOCAL-00056" summary="product validations">
+      <option name="closed" value="true" />
+      <created>1792575295527</created>
+      <option name="number" value="00056" />
+      <option name="presentableId" value="LOCAL-00056" />
+      <option name="project" value="LOCAL" />
+      <updated>1792575295528</updated>
+    </task>
+    <task id="LOCAL-00057" summary="update Login.jsx">
+      <option name="closed" value="true" />
+      <created>1792575342196</created>
+      <option name="number" value="00057" />
+      <option name="presentableId" value="LOCAL-00057" />
+      <option name="project" value="LOCAL" />
+      <updated>1792575342196</updated>
+    </task>
+    <task id="LOCAL-00058" summary="add route">
+      <option name="closed" value="true" />
+      <created>1792575354068</created>
+      <option name="number" value="00058" />
+      <option name="presentableId" value="LOCAL-00058" />
+      <option name="project" value="LOCAL" />
+      <updated>1792575354069</updated>
+    </task>
+    <task id="LOCAL-00059" summary="create product">
+      <option name="closed" value="true" />
+      <created>1792575365257</created>
+      <option name="number" value="00059" />
+      <option name="presentableId" value="LOCAL-00059" />
+      <option name="project" value="LOCAL" />
+      <updated>1792575365257</updated>
+    </task>
+    <task id="LOCAL-00060" summary="update product function">
+      <option name="closed" value="true" />
+      <created>1792575393948</created>
+      <option name="number" value="00060" />
+      <option name="presentableId" value="LOCAL-00060" />
+      <option name="project" value="LOCAL" />
+      <updated>1792575393948</updated>
+    </task>
+    <task id="LOCAL-00061" summary="update login storing token">
+      <option name="closed" value="true" />
+      <created>1792575505728</created>
+      <option name="number" value="00061" />
+      <option name="presentableId" value="LOCAL-00061" />
+      <option name="project" value="LOCAL" />
+      <updated>1792575505728</updated>
+    </task>
+    <task id="LOCAL-00062" summary="update login storing token">
+      <option name="closed" value="true" />
+      <created>1792575702942</created>
+      <option name="number" value="00062" />
+      <option name="presentableId" value="LOCAL-00062" />
+      <option name="project" value="LOCAL" />
+      <updated>1792575702942</updated>
+    </task>
+    <option name="localTasksCounter" value="63" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="update products page" />
-    <MESSAGE value="update home page" />
-    <MESSAGE value="updated app" />
-    <MESSAGE value="updated navbar" />
-    <MESSAGE value="updated libraries" />
-    <MESSAGE value="updated register" />
     <MESSAGE value="updated products page" />
     <MESSAGE value="cart context to be implemented" />
     <MESSAGE value="update navbar to fix focus on input tag" />
@@ -527,6 +516,12 @@
     <MESSAGE value="add routes" />
     <MESSAGE value="add dynamic link to product details page" />
     <MESSAGE value="product details" />
-    <option name="LAST_COMMIT_MESSAGE" value="product details" />
+    <MESSAGE value="product validations" />
+    <MESSAGE value="update Login.jsx" />
+    <MESSAGE value="add route" />
+    <MESSAGE value="create product" />
+    <MESSAGE value="update product function" />
+    <MESSAGE value="update login storing token" />
+    <option name="LAST_COMMIT_MESSAGE" value="update login storing token" />
   </component>
 </project>
