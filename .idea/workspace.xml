@@ -4,9 +4,13 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="08c7aad1-1a1d-48b9-beb6-f4664cc56908" name="Changes" comment="add dynamic link to product details page">
+    <list default="true" id="08c7aad1-1a1d-48b9-beb6-f4664cc56908" name="Changes" comment="product details">
+      <change afterPath="$PROJECT_DIR$/src/validations/productValidation.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/ProductDetails.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/ProductDetails.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/App.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/App.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/api/products.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/api/products.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/pages/CreateProduct.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/CreateProduct.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/pages/Login.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/Login.jsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -97,15 +101,7 @@
       <workItem from="1792415803904" duration="139000" />
       <workItem from="1792416067909" duration="4676000" />
       <workItem from="1792442981583" duration="6874000" />
-      <workItem from="1792534666073" duration="2166000" />
-    </task>
-    <task id="LOCAL-00006" summary="finishing home page">
-      <option name="closed" value="true" />
-      <created>1792052769171</created>
-      <option name="number" value="00006" />
-      <option name="presentableId" value="LOCAL-00006" />
-      <option name="project" value="LOCAL" />
-      <updated>1792052769172</updated>
+      <workItem from="1792534666073" duration="6663000" />
     </task>
     <task id="LOCAL-00007" summary="updates">
       <option name="closed" value="true" />
@@ -491,14 +487,21 @@
       <option name="project" value="LOCAL" />
       <updated>1792535294855</updated>
     </task>
-    <option name="localTasksCounter" value="55" />
+    <task id="LOCAL-00055" summary="product details">
+      <option name="closed" value="true" />
+      <created>1792539189030</created>
+      <option name="number" value="00055" />
+      <option name="presentableId" value="LOCAL-00055" />
+      <option name="project" value="LOCAL" />
+      <updated>1792539189030</updated>
+    </task>
+    <option name="localTasksCounter" value="56" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="created register page" />
     <MESSAGE value="update products page" />
     <MESSAGE value="update home page" />
     <MESSAGE value="updated app" />
@@ -523,6 +526,7 @@
     <MESSAGE value="products details page (to be implemented)" />
     <MESSAGE value="add routes" />
     <MESSAGE value="add dynamic link to product details page" />
-    <option name="LAST_COMMIT_MESSAGE" value="add dynamic link to product details page" />
+    <MESSAGE value="product details" />
+    <option name="LAST_COMMIT_MESSAGE" value="product details" />
   </component>
 </project>
