@@ -21,15 +21,7 @@ export const getProductById  = async (id) => {
     }
 }
 
-export const createProduct = async(product)=>{
-    try{
-        const res = await client.post(`/products`,product)
-        return res.data
-    }catch(e){
-        console.error(e)
-        throw e
-    }
-}
+
 export const updateProduct = async(id,product)=>{
     try{
         const res = await client.patch(`/products/${id}`,product)
@@ -49,3 +41,15 @@ export const deleteProduct = async(id)=>{
         throw e
     }
 }
+
+
+export const createProduct = async (productData) => {
+    try {
+        const response = await client.post("/products", productData);
+        return response.data;
+    } catch (error) {
+        const message =
+            error.response?.data?.error || error.message || "Failed to create product";
+        throw new Error(message);
+    }
+};
