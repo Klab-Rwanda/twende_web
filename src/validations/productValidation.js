@@ -5,5 +5,6 @@ export const createProductSchema = z.object({
     description: z.string().min(5, "Description must be at least 5 characters"),
     price: z.coerce.number().positive("Price must be a positive number"),
     stock: z.coerce.number().int().nonnegative("Stock cannot be negative"),
-    imageUrl: z.string().url("Must be a valid image URL").or(z.literal("")),
+    category: z.string().min(1, "Please select a category"),
+    image: z.string().url("Must be a valid image URL").or(z.literal("")).optional(),
 });
