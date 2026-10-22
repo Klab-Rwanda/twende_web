@@ -2,17 +2,17 @@ import client from "./client.js";
 
 
 export const registerUser = async (userData) => {
-    try{
-        const response = await client.post("/auth/register",{
+    try {
+        const response = await client.post("/auth/register", {
             name: userData.name,
             email: userData.email,
             password: userData.password,
-
-        })
-        return response.data
-    }catch(e){
-        const message = e.response?.data?.error || "registration failed";
-        throw new Error(message)
+            role: userData.role, // send the selected role
+        });
+        return response.data;
+    } catch (e) {
+        const message = e.response?.data?.error || "Registration failed";
+        throw new Error(message);
     }
 }
 
