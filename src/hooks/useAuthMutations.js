@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 
+
 export const useLogin = () => {
     const { login } = useAuth();
     const navigate = useNavigate();
