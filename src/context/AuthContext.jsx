@@ -9,6 +9,7 @@ function decodeToken(token) {
     }
 }
 
+
 function isTokenExpired(decoded) {
     if (!decoded || !decoded.exp) return false;
     return decoded.exp * 1000 < Date.now();
