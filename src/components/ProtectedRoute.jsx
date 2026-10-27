@@ -11,7 +11,6 @@ const ProtectedRoute = ({ children, allowedRoles = [], redirectIfAuth = false })
             </div>
         );
     }
-
     if (redirectIfAuth && user) {
         return <Navigate to="/" replace />;
     }
@@ -19,7 +18,6 @@ const ProtectedRoute = ({ children, allowedRoles = [], redirectIfAuth = false })
     if (!redirectIfAuth && !user) {
         return <Navigate to="/login" replace />;
     }
-
     if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
         return (
             <div className="min-h-screen bg-zinc-950 text-white flex flex-col items-center justify-center gap-4">
