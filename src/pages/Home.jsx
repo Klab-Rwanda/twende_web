@@ -43,7 +43,7 @@ const Home = () => {
                 <Link to="/products"><button className="bg-red-500 font-semibold px-3 py-3 rounded-3xl ">Explore Products</button></Link>
             </div>
 
-            {loading && <p className="text-center text-zinc-400">Loading products...</p>}
+            {loading && <p className="text-center text-zinc-400 ">Loading products...</p>}
             {error && <p className="text-center text-red-500">{error}</p>}
 
 
