@@ -106,6 +106,7 @@ export const Profile = () => {
                                     <p className="text-xl font-bold mt-1">Category Management</p>
                                     <p className="text-xs text-zinc-500 mt-0.5">Manage store product categories</p>
                                 </div>
+
                                 <Link
                                     to="/create-category"
                                     className="mt-4 text-xs font-semibold text-red-400 hover:text-red-300 flex items-center gap-1"
