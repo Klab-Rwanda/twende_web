@@ -6,9 +6,6 @@
   <component name="ChangeListManager">
     <list default="true" id="08c7aad1-1a1d-48b9-beb6-f4664cc56908" name="Changes" comment="update files">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/ProtectedRoute.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/ProtectedRoute.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/Profile.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/Profile.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/pages/Register.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/Register.jsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -107,39 +104,7 @@
       <workItem from="1792674553250" duration="4563000" />
       <workItem from="1792853285904" duration="6375000" />
       <workItem from="1792884235328" duration="162000" />
-      <workItem from="1793019327363" duration="4068000" />
-    </task>
-    <task id="LOCAL-00044" summary="improve auth">
-      <option name="closed" value="true" />
-      <created>1792443168187</created>
-      <option name="number" value="00044" />
-      <option name="presentableId" value="LOCAL-00044" />
-      <option name="project" value="LOCAL" />
-      <updated>1792443168187</updated>
-    </task>
-    <task id="LOCAL-00045" summary="improve register page">
-      <option name="closed" value="true" />
-      <created>1792443185128</created>
-      <option name="number" value="00045" />
-      <option name="presentableId" value="LOCAL-00045" />
-      <option name="project" value="LOCAL" />
-      <updated>1792443185128</updated>
-    </task>
-    <task id="LOCAL-00046" summary="add validations on auth">
-      <option name="closed" value="true" />
-      <created>1792443221052</created>
-      <option name="number" value="00046" />
-      <option name="presentableId" value="LOCAL-00046" />
-      <option name="project" value="LOCAL" />
-      <updated>1792443221052</updated>
-    </task>
-    <task id="LOCAL-00047" summary="add login to auth">
-      <option name="closed" value="true" />
-      <created>1792448857156</created>
-      <option name="number" value="00047" />
-      <option name="presentableId" value="LOCAL-00047" />
-      <option name="project" value="LOCAL" />
-      <updated>1792448857156</updated>
+      <workItem from="1793019327363" duration="5084000" />
     </task>
     <task id="LOCAL-00048" summary="add auth validations for zod">
       <option name="closed" value="true" />
@@ -501,7 +466,39 @@
       <option name="project" value="LOCAL" />
       <updated>1793086790143</updated>
     </task>
-    <option name="localTasksCounter" value="93" />
+    <task id="LOCAL-00093" summary="update files">
+      <option name="closed" value="true" />
+      <created>1793092944342</created>
+      <option name="number" value="00093" />
+      <option name="presentableId" value="LOCAL-00093" />
+      <option name="project" value="LOCAL" />
+      <updated>1793092944342</updated>
+    </task>
+    <task id="LOCAL-00094" summary="update files">
+      <option name="closed" value="true" />
+      <created>1793092958601</created>
+      <option name="number" value="00094" />
+      <option name="presentableId" value="LOCAL-00094" />
+      <option name="project" value="LOCAL" />
+      <updated>1793092958601</updated>
+    </task>
+    <task id="LOCAL-00095" summary="update files">
+      <option name="closed" value="true" />
+      <created>1793092965267</created>
+      <option name="number" value="00095" />
+      <option name="presentableId" value="LOCAL-00095" />
+      <option name="project" value="LOCAL" />
+      <updated>1793092965268</updated>
+    </task>
+    <task id="LOCAL-00096" summary="update files">
+      <option name="closed" value="true" />
+      <created>1793092974242</created>
+      <option name="number" value="00096" />
+      <option name="presentableId" value="LOCAL-00096" />
+      <option name="project" value="LOCAL" />
+      <updated>1793092974242</updated>
+    </task>
+    <option name="localTasksCounter" value="97" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
