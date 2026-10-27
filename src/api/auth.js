@@ -15,6 +15,7 @@ export const registerUser = async (userData) => {
     }
 }
 
+
 export const loginUser = async ({email, password}) => {
     try{
         const response = await client.post("/auth/login",{
