@@ -1,6 +1,5 @@
 import client from "./client.js";
 
-
 export const registerUser = async (userData) => {
     try {
         const response = await client.post("/auth/register", {
@@ -15,7 +14,6 @@ export const registerUser = async (userData) => {
         throw new Error(message);
     }
 }
-
 
 
 export const loginUser = async ({email, password}) => {
