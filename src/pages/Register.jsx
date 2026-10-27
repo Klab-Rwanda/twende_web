@@ -68,7 +68,7 @@ export const Register = () => {
                                 {selectedRole === "Customer" && (
                                     <FaCheckCircle className="absolute top-2 right-2 text-red-500 text-xs" />
                                 )}
-                                <span className="text-2xl">🛍️</span>
+
                                 <span className="text-sm font-bold text-white">Customer</span>
                                 <span className="text-[11px] text-zinc-400 leading-tight">
                                     I want to buy products
@@ -87,7 +87,7 @@ export const Register = () => {
                                 {selectedRole === "Seller" && (
                                     <FaCheckCircle className="absolute top-2 right-2 text-red-500 text-xs" />
                                 )}
-                                <span className="text-2xl">🏪</span>
+
                                 <span className="text-sm font-bold text-white">Seller</span>
                                 <span className="text-[11px] text-zinc-400 leading-tight">
                                     I want to sell products
