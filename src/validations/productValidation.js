@@ -8,3 +8,4 @@ export const createProductSchema = z.object({
     category: z.string().min(1, "Please select a category"),
     image: z.string().url("Must be a valid image URL").or(z.literal("")).optional(),
 });
+
