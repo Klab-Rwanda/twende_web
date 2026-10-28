@@ -6,7 +6,7 @@ export const registerUser = async (userData) => {
             name: userData.name,
             email: userData.email,
             password: userData.password,
-            role: userData.role, // send the selected role
+            role: userData.role,
         });
         return response.data;
     } catch (e) {
