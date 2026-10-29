@@ -2,7 +2,6 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useCart } from "../context/CartContext.jsx";
 import { Link, useNavigate } from "react-router-dom";
 import { FaUser, FaEnvelope, FaShieldAlt, FaShoppingCart, FaPlusCircle, FaSignOutAlt } from "react-icons/fa";
-import Button from "../components/Button.jsx";
 import toast from "react-hot-toast";
 
 export const Profile = () => {
