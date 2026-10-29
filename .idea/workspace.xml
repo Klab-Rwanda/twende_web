@@ -105,30 +105,7 @@
       <workItem from="1792853285904" duration="6375000" />
       <workItem from="1792884235328" duration="162000" />
       <workItem from="1793019327363" duration="6138000" />
-    </task>
-    <task id="LOCAL-00050" summary="fix issues in register page">
-      <option name="closed" value="true" />
-      <created>1792448910112</created>
-      <option name="number" value="00050" />
-      <option name="presentableId" value="LOCAL-00050" />
-      <option name="project" value="LOCAL" />
-      <updated>1792448910113</updated>
-    </task>
-    <task id="LOCAL-00051" summary="create  products page (to be implemented)">
-      <option name="closed" value="true" />
-      <created>1792448990249</created>
-      <option name="number" value="00051" />
-      <option name="presentableId" value="LOCAL-00051" />
-      <option name="project" value="LOCAL" />
-      <updated>1792448990249</updated>
-    </task>
-    <task id="LOCAL-00052" summary="products details page (to be implemented)">
-      <option name="closed" value="true" />
-      <created>1792485835642</created>
-      <option name="number" value="00052" />
-      <option name="presentableId" value="LOCAL-00052" />
-      <option name="project" value="LOCAL" />
-      <updated>1792485835672</updated>
+      <workItem from="1793217466387" duration="1764000" />
     </task>
     <task id="LOCAL-00053" summary="add routes">
       <option name="closed" value="true" />
@@ -498,7 +475,31 @@
       <option name="project" value="LOCAL" />
       <updated>1793106690220</updated>
     </task>
-    <option name="localTasksCounter" value="99" />
+    <task id="LOCAL-00099" summary="update files">
+      <option name="closed" value="true" />
+      <created>1793217570714</created>
+      <option name="number" value="00099" />
+      <option name="presentableId" value="LOCAL-00099" />
+      <option name="project" value="LOCAL" />
+      <updated>1793217570715</updated>
+    </task>
+    <task id="LOCAL-00100" summary="update files">
+      <option name="closed" value="true" />
+      <created>1793217576971</created>
+      <option name="number" value="00100" />
+      <option name="presentableId" value="LOCAL-00100" />
+      <option name="project" value="LOCAL" />
+      <updated>1793217576972</updated>
+    </task>
+    <task id="LOCAL-00101" summary="update files">
+      <option name="closed" value="true" />
+      <created>1793217618890</created>
+      <option name="number" value="00101" />
+      <option name="presentableId" value="LOCAL-00101" />
+      <option name="project" value="LOCAL" />
+      <updated>1793217618890</updated>
+    </task>
+    <option name="localTasksCounter" value="102" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
