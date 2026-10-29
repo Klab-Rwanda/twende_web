@@ -7,6 +7,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { FaEdit, FaTrash, FaTimes, FaSave, FaArrowLeft } from "react-icons/fa";
 import toast from "react-hot-toast";
 
+
 export const ProductDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
