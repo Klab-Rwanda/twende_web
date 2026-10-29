@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useProducts } from "../hooks/useProducts.js";
 import { FaTimes } from "react-icons/fa";
 
+
 export const Products = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const searchTerm = searchParams.get("search") || "";
