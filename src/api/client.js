@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const client = axios.create({
-    baseURL: "http://localhost:4000/api",
+    baseURL: "http://localhost:4000/api"|| "https://ecommerce-api-bszs.onrender.com/api",
 });
 
 client.interceptors.request.use((config) => {
