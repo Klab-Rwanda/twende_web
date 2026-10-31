@@ -10,6 +10,7 @@ const Card = ({ product }) => {
         e.preventDefault();
         e.stopPropagation();
 
+
         addToCart({
             ...product,
             id: product._id || product.id,
