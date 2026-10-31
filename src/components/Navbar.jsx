@@ -115,7 +115,6 @@ const Navbar = () => {
                         </span>
                     )}
                 </Link>
-
                 {user ? (
                     <div className="flex items-center gap-2">
                         <Link
