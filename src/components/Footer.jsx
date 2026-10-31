@@ -5,7 +5,6 @@ export const Footer = () => {
         <footer className="bg-zinc-950 text-white px-8 md:px-16 pt-16 pb-8 border-t border-zinc-800">
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
-
                 <div className="space-y-4">
                     <h2 className="text-2xl font-black tracking-tight">
                         <Link to="/">EASY <span className="text-red-500">SHOP</span></Link>
