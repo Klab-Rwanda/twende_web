@@ -1,2 +1,5 @@
 /node_modules
 src.zip
+/dist
+.env
+hs_err_pid*.log
