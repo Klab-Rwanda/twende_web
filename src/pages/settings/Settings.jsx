@@ -473,7 +473,7 @@ function SubscriptionTab() {
                                         <p className="t-h4 text-ink">{p.name}</p>
                                         {active && <Badge tone="green">Current</Badge>}
                                     </div>
-                                    <p className="t-kpi mt-2 tabular text-ink">${p.monthly_price_usd}<span className="text-sm font-normal text-muted"> / mo</span></p>
+                                    <p className="t-kpi mt-2 tabular text-ink">RWF {Number(p.monthly_price_rwf ?? p.monthly_price_usd ?? 0).toLocaleString()}<span className="text-sm font-normal text-muted"> / mo</span></p>
                                     <ul className="mt-3 flex flex-col gap-1 text-xs text-muted">
                                         <li>{p.max_vehicles ? `Up to ${p.max_vehicles} vehicles` : "Unlimited vehicles"}</li>
                                         <li>{p.max_users ? `Up to ${p.max_users} users` : "Unlimited users"}</li>
