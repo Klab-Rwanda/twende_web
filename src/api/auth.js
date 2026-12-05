@@ -1,30 +1,14 @@
-import client from "./client.js";
+import { api } from "../lib/http.js";
 
-export const registerUser = async (userData) => {
-    try {
-        const response = await client.post("/auth/register", {
-            name: userData.name,
-            email: userData.email,
-            password: userData.password,
-            role: userData.role,
-        });
-        return response.data;
-    } catch (e) {
-        const message = e.response?.data?.error || "Registration failed";
-        throw new Error(message);
-    }
-}
+export const login = (body) => api.post("/auth/login", body);
+export const login2fa = (body) => api.post("/auth/2fa/login", body);
+export const setup2fa = () => api.post("/auth/2fa/setup");
+export const verify2fa = (body) => api.post("/auth/2fa/verify", body);
+export const disable2fa = (body) => api.post("/auth/2fa/disable", body);
+export const me = () => api.get("/auth/me");
+export const logout = (refresh_token, all_devices = false) =>
+    api.post("/auth/logout", { refresh_token, all_devices });
+export const changePassword = (body) => api.post("/auth/change-password", body);
+export const registerCompany = (body) => api.post("/auth/register-company", body);
 
-
-export const loginUser = async ({email, password}) => {
-    try{
-        const response = await client.post("/auth/login",{
-            email:email,
-            password:password,
-        })
-        return response.data
-    }catch(e){
-        const message = e.response?.data?.error || "Login failed";
-        throw new Error(message)
-    }
-}
+export const registerOwner = (body) => api.post("/auth/register", body);
