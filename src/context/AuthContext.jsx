@@ -1,68 +1,108 @@
-import { createContext, useContext, useState, useEffect } from "react";
-
-function decodeToken(token) {
-    try {
-        const payload = token.split(".")[1];
-        return JSON.parse(atob(payload));
-    } catch {
-        return null;
-    }
-}
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { me, logout as apiLogout } from "../api/auth.js";
+import { onSessionEnd, tokens } from "../lib/http.js";
 
 
-function isTokenExpired(decoded) {
-    if (!decoded || !decoded.exp) return false;
-    return decoded.exp * 1000 < Date.now();
-}
+const WEB_WORKSPACES = ["platform", "management", "rental_operations", "rental_workspace", "fleet", "finance"];
 
 const AuthContext = createContext(null);
 
-export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
-    const [token, setToken] = useState(null);
-    const [isLoading, setIsLoading] = useState(true);
+export function AuthProvider({ children }) {
+    const queryClient = useQueryClient();
+    const [session, setSession] = useState(null);
+    const [status, setStatus] = useState(tokens.refresh ? "loading" : "anonymous");
+
 
     useEffect(() => {
-        const savedToken = localStorage.getItem("token");
-        if (savedToken) {
-            const decoded = decodeToken(savedToken);
-            if (decoded && !isTokenExpired(decoded)) {
-                setToken(savedToken);
-                setUser(decoded);
-            } else {
-                localStorage.removeItem("token");
-                setToken(null);
-                setUser(null);
-            }
-        }
-        setIsLoading(false);
+        if (!tokens.refresh) return;
+        let cancelled = false;
+        me()
+            .then((data) => {
+                if (cancelled) return;
+                setSession(data);
+                setStatus("authenticated");
+            })
+            .catch(() => {
+                if (cancelled) return;
+                tokens.clear();
+                setStatus("anonymous");
+            });
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
-    const login = (newToken) => {
-        const decoded = decodeToken(newToken);
-        if (!decoded) return;
-        localStorage.setItem("token", newToken);
-        setToken(newToken);
-        setUser(decoded);
-    };
 
-    const logout = () => {
-        localStorage.removeItem("token");
-        setToken(null);
-        setUser(null);
-    };
-
-    return (
-        <AuthContext.Provider value={{ user, token, isLoading, login, logout }}>
-            {children}
-        </AuthContext.Provider>
+    useEffect(
+        () =>
+            onSessionEnd(() => {
+                setSession(null);
+                setStatus("anonymous");
+                queryClient.clear();
+            }),
+        [queryClient]
     );
-};
 
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (context === null) {
-        throw new Error("useAuth must be used inside AuthProvider");
-    }
-    return context;
-};
+    const signIn = useCallback((authTokens) => {
+        tokens.save(authTokens);
+        setSession(authTokens.session);
+        setStatus("authenticated");
+    }, []);
+
+    const signOut = useCallback(
+        async (allDevices = false) => {
+            const refresh = tokens.refresh;
+            try {
+                if (refresh) await apiLogout(refresh, allDevices);
+            } catch {
+
+            }
+            tokens.clear();
+            queryClient.clear();
+            setSession(null);
+            setStatus("anonymous");
+        },
+        [queryClient]
+    );
+
+    const reload = useCallback(async () => {
+        const data = await me();
+        setSession(data);
+        return data;
+    }, []);
+
+    const value = useMemo(() => {
+        const permissions = new Set(session?.permissions ?? []);
+        const isPlatformAdmin = !!session?.is_platform_admin;
+        const can = (...keys) => isPlatformAdmin || keys.some((k) => permissions.has(k));
+        const workspaces = session?.workspaces ?? [];
+        const webWorkspaces = workspaces.filter((w) => WEB_WORKSPACES.includes(w.key));
+        return {
+            session,
+            status,
+            user: session?.user ?? null,
+            tenant: session?.tenant ?? null,
+            tenantId: session?.tenant?.id ?? null,
+            currency: session?.tenant?.currency ?? "RWF",
+            roles: session?.roles ?? [],
+            branches: session?.branches ?? [],
+            isPlatformAdmin,
+            webWorkspaces,
+            isMobileOnly: !!session && webWorkspaces.length === 0,
+            can,
+            signIn,
+            signOut,
+            reload,
+        };
+    }, [session, status, signIn, signOut, reload]);
+
+    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+
+export function useAuth() {
+    const ctx = useContext(AuthContext);
+    if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
+    return ctx;
+}

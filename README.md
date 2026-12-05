@@ -1,16 +1,35 @@
-# React + Vite
+# Twende Web App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Office web application for Twende, built with React, Vite, Tailwind CSS, and TanStack Query.
 
-Currently, two official plugins are available:
+## Requirements
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 18+
+- Running Twende backend API (default `https://twende-bn.onrender.com`)
 
-## React Compiler
+## Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```powershell
+cd frontend
+npm install
+```
 
-## Expanding the ESLint configuration
+Create `.env` from `.env.example` if you need to override the API base URL:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```env
+VITE_API_URL=https://twende-bn.onrender.com
+```
+
+## Scripts
+
+- `npm run dev` - Start the Vite development server at `http://localhost:5173`
+- `npm run build` - Build the production bundle into `dist/`
+- `npm run preview` - Preview the production build locally
+- `npm run lint` - Run ESLint across the project
+
+## Key Areas
+
+- **Operate**: Dashboard, Availability Board, Bookings, Active Rentals, Returns Due, and Trips
+- **Manage**: Fleet (including CSV import/export), Customers, Drivers, Maintenance, Damage and Insurance Claims, and Rates
+- **Money and Insight**: Invoices (with split billing), Payments, Deposits, Approvals, Reports (CSV/PDF), and Ask Your Fleet
+- **Company Settings**: Profile and Tax, Business Policies, Contract Templates, Subscription and Usage, Branches, Users, and Role Permissions

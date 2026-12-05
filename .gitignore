@@ -1,5 +1,16 @@
-/node_modules
-src.zip
-/dist
+# Dependencies and build output
+node_modules/
+dist/
+
+# IDE and environment
+.idea/
+.vscode/
 .env
+.env.*
+!.env.example
+
+# Logs, crash dumps, and temp files
+*.log
 hs_err_pid*.log
+*.local
+*.zip

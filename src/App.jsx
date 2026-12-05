@@ -77,7 +77,7 @@ export default function App() {
 
                         <Route path="fleet" element={guard(["vehicle.view"], <Fleet />)} />
                         <Route path="fleet/new" element={guard(["vehicle.create"], <VehicleForm />)} />
-                        <Route path="fleet/categories" element={guard(["vehicle.view", "rate.view"], <Categories />)} />
+                        <Route path="fleet/categories" element={guard(["vehicle.create", "vehicle.update", "rate.manage"], <Categories />)} />
                         <Route path="fleet/:id" element={guard(["vehicle.view"], <VehicleDetail />)} />
                         <Route path="fleet/:id/edit" element={guard(["vehicle.update"], <VehicleForm />)} />
 
@@ -89,7 +89,7 @@ export default function App() {
                         <Route path="drivers" element={guard(["driver.view"], <Drivers />)} />
                         <Route path="maintenance" element={guard(["maintenance.view"], <Maintenance />)} />
                         <Route path="damage" element={guard(["damage.view"], <Damage />)} />
-                        <Route path="rates" element={guard(["rate.view", "rate.manage"], <Rates />)} />
+                        <Route path="rates" element={guard(["rate.manage"], <Rates />)} />
 
                         <Route path="finance/invoices" element={guard(["invoice.view"], <Invoices />)} />
                         <Route path="finance/invoices/new" element={guard(["invoice.create"], <NewInvoice />)} />
@@ -102,7 +102,7 @@ export default function App() {
                         <Route path="ask" element={guard(["report.view"], <AskFleet />)} />
                         <Route
                             path="settings"
-                            element={guard(["tenant.manage", "user.view", "branch.create", "role.manage"], <Settings />)}
+                            element={guard(["tenant.manage", "tenant.view", "branch.view", "branch.create", "user.view", "role.manage"], <Settings />)}
                         />
                         <Route path="platform/companies" element={guard(["platform.manage"], <Companies />)} />
                         <Route path="account" element={<Account />} />
