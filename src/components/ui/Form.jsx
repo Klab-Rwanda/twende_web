@@ -1,4 +1,5 @@
-import { forwardRef, useEffect, useId, useRef } from "react";
+import { cloneElement, forwardRef, isValidElement, useEffect, useId, useRef, useState } from "react";
+import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
 import { label as humanize } from "../../lib/format.js";
 
 const control =
@@ -19,9 +20,22 @@ export function Field({ label, error, hint, required, children, className = "", 
         if (!errText || !wrapperRef.current) return;
         if (document.querySelector('[data-field-error="true"]') === wrapperRef.current) {
             wrapperRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
-            wrapperRef.current.querySelector("input, select, textarea")?.focus({ preventScroll: true });
+            wrapperRef.current
+                .querySelector("input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex='-1'])")
+                ?.focus({ preventScroll: true });
         }
     }, [errText]);
+
+    const rendered =
+        typeof children === "function"
+            ? children({ id, describedBy, invalid: !!error })
+            : isValidElement(children)
+              ? cloneElement(children, {
+                    ...(children.props.id ? {} : { id }),
+                    ...(describedBy && !children.props["aria-describedby"] ? { "aria-describedby": describedBy } : {}),
+                    ...(error && children.props.error === undefined ? { error } : {}),
+                })
+              : children;
 
     return (
         <div ref={wrapperRef} data-field-error={error ? "true" : undefined} className={`flex flex-col gap-1.5 ${className}`}>
@@ -31,7 +45,7 @@ export function Field({ label, error, hint, required, children, className = "", 
                     {required && <span className="text-danger"> *</span>}
                 </label>
             )}
-            {typeof children === "function" ? children({ id, describedBy, invalid: !!error }) : children}
+            {rendered}
             {error ? (
                 <p id={`${id}-error`} className="text-[13px] text-danger" role="alert">
                     {error.message || error}
@@ -84,23 +98,62 @@ export const Select = forwardRef(function Select({ error, options = [], placehol
     );
 });
 
-export const Checkbox = forwardRef(function Checkbox({ label, description, className = "", ...props }, ref) {
+export const Checkbox = forwardRef(function Checkbox({ label, description, error, className = "", ...props }, ref) {
     return (
-        <label className={`flex cursor-pointer items-start gap-3 ${className}`}>
-            <input ref={ref} type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[var(--brand-navy)] dark:accent-[var(--brand-amber)]" {...props} />
-            <span>
-                <span className="block text-sm text-ink">{label}</span>
-                {description && <span className="block text-sm text-muted">{description}</span>}
-            </span>
-        </label>
+        <div className={className}>
+            <label className="flex cursor-pointer items-start gap-3">
+                <input
+                    ref={ref}
+                    type="checkbox"
+                    aria-invalid={!!error}
+                    className="mt-0.5 size-4 shrink-0 accent-[var(--brand-navy)] dark:accent-[var(--brand-amber)]"
+                    {...props}
+                />
+                <span>
+                    <span className="block text-sm text-ink">{label}</span>
+                    {description && <span className="block text-[13px] text-muted">{description}</span>}
+                </span>
+            </label>
+            {error && (
+                <p className="mt-1 text-[13px] text-danger" role="alert">
+                    {error.message || error}
+                </p>
+            )}
+        </div>
     );
 });
 
 
-export const TextField = forwardRef(function TextField({ label, error, hint, required, className, ...props }, ref) {
+export const TextField = forwardRef(function TextField({ label, error, hint, required, className, type, ...props }, ref) {
+    const [showPwd, setShowPwd] = useState(false);
+    const isPassword = type === "password";
     return (
         <Field label={label} error={error} hint={hint} required={required} className={className}>
-            {({ id, describedBy }) => <Input id={id} ref={ref} error={error} aria-describedby={describedBy} {...props} />}
+            {({ id, describedBy }) =>
+                isPassword ? (
+                    <div className="relative">
+                        <Input
+                            id={id}
+                            ref={ref}
+                            type={showPwd ? "text" : "password"}
+                            error={error}
+                            aria-describedby={describedBy}
+                            className="pr-10"
+                            {...props}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setShowPwd((v) => !v)}
+                            aria-label={showPwd ? "Hide password" : "Show password"}
+                            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-muted hover:text-ink cursor-pointer"
+                        >
+                            {showPwd ? <EyeSlashIcon className="size-4" aria-hidden /> : <EyeIcon className="size-4" aria-hidden />}
+                        </button>
+                    </div>
+                ) : (
+                    <Input id={id} ref={ref} type={type} error={error} aria-describedby={describedBy} {...props} />
+                )
+            }
         </Field>
     );
 });
@@ -144,7 +197,7 @@ export function FormSection({ title, description, children, className = "" }) {
         <section className={`flex flex-col gap-4 ${className}`}>
             <div>
                 <h3 className="t-h4">{title}</h3>
-                {description && <p className="text-sm text-muted">{description}</p>}
+                {description && <p className="text-[13px] text-muted">{description}</p>}
             </div>
             {children}
         </section>

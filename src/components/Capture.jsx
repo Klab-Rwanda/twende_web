@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import {
     ArrowCounterClockwiseIcon,
@@ -84,7 +84,7 @@ function PhotoTile({ label, url, busy, onPick, onClear }) {
 }
 
 
-export function PhotoSlots({ slots, value = {}, onChange }) {
+export function PhotoSlots({ slots, value = {}, onChange, columnsClass = "grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" }) {
     const [busy, setBusy] = useState({});
     const pick = async (key, file) => {
         setBusy((b) => ({ ...b, [key]: true }));
@@ -98,7 +98,7 @@ export function PhotoSlots({ slots, value = {}, onChange }) {
         }
     };
     return (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <div className={`grid ${columnsClass}`}>
             {slots.map(([key, label]) => (
                 <PhotoTile
                     key={key}
@@ -122,10 +122,19 @@ export function PhotoList({ value = [], onChange, max = 12, label = "Add photo" 
     const [busy, setBusy] = useState(false);
     const inputRef = useRef(null);
     const add = async (files) => {
+        const remaining = max - value.length;
+        if (remaining <= 0) {
+            toast.error(`Maximum of ${max} photos reached.`);
+            return;
+        }
+        const batch = files.slice(0, remaining);
+        if (files.length > remaining) {
+            toast.error(`Only ${remaining} more photo${remaining === 1 ? "" : "s"} can be added (max ${max}).`);
+        }
         setBusy(true);
         try {
             const urls = [];
-            for (const f of files) urls.push(await uploadPhoto(f));
+            for (const f of batch) urls.push(await uploadPhoto(f));
             onChange([...value, ...urls].slice(0, max));
         } catch (e) {
             toast.error(apiError(e, "Photo upload failed."));
@@ -136,11 +145,11 @@ export function PhotoList({ value = [], onChange, max = 12, label = "Add photo" 
     return (
         <div className="flex flex-wrap gap-3">
             {value.map((url, i) => (
-                <div key={url} className="relative size-24 overflow-hidden rounded-md border border-line">
+                <div key={`${url}-${i}`} className="relative size-24 overflow-hidden rounded-md border border-line">
                     <img src={url} alt={`Photo ${i + 1}`} className="size-full object-cover" />
                     <button
                         type="button"
-                        onClick={() => onChange(value.filter((u) => u !== url))}
+                        onClick={() => onChange(value.filter((_, idx) => idx !== i))}
                         className="absolute top-1 right-1 inline-flex size-6 items-center justify-center rounded-full bg-navy/80 text-white cursor-pointer"
                         aria-label={`Remove photo ${i + 1}`}
                     >
@@ -214,7 +223,7 @@ export function FileUpload({ value, onChange, accept = "image/*,application/pdf"
 }
 
 
-export function SignaturePad({ value, onChange, label = "Customer signature" }) {
+export const SignaturePad = forwardRef(function SignaturePad({ value, onChange, label = "Customer signature" }, ref) {
     const canvasRef = useRef(null);
     const drawing = useRef(false);
     const [dirty, setDirty] = useState(false);
@@ -222,17 +231,40 @@ export function SignaturePad({ value, onChange, label = "Customer signature" }) 
 
     useEffect(() => {
         const canvas = canvasRef.current;
-        if (!canvas || value) return;
-        const ratio = window.devicePixelRatio || 1;
-        const rect = canvas.getBoundingClientRect();
-        canvas.width = rect.width * ratio;
-        canvas.height = rect.height * ratio;
-        const ctx = canvas.getContext("2d");
-        ctx.scale(ratio, ratio);
-        ctx.lineWidth = 2.2;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.strokeStyle = "#0E1E33";
+        if (!canvas || value) return undefined;
+
+        const configure = () => {
+            const ratio = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            const targetW = Math.max(1, Math.round(rect.width * ratio));
+            const targetH = Math.max(1, Math.round(rect.height * ratio));
+            if (canvas.width === targetW && canvas.height === targetH) return;
+
+            let backup = null;
+            if (canvas.width > 0 && canvas.height > 0) {
+                backup = document.createElement("canvas");
+                backup.width = canvas.width;
+                backup.height = canvas.height;
+                backup.getContext("2d").drawImage(canvas, 0, 0);
+            }
+
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext("2d");
+            if (backup) {
+                ctx.drawImage(backup, 0, 0, backup.width, backup.height, 0, 0, targetW, targetH);
+            }
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = "#0E1E33";
+        };
+
+        configure();
+        const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(configure) : null;
+        ro?.observe(canvas);
+        return () => ro?.disconnect();
     }, [value]);
 
     const point = (e) => {
@@ -257,21 +289,35 @@ export function SignaturePad({ value, onChange, label = "Customer signature" }) 
     const up = () => (drawing.current = false);
     const clear = () => {
         const c = canvasRef.current;
-        c.getContext("2d").clearRect(0, 0, c.width, c.height);
+        const ctx = c.getContext("2d");
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.restore();
         setDirty(false);
     };
     const save = async () => {
+        if (value) return value;
+        if (!dirty || !canvasRef.current) return null;
         setBusy(true);
         try {
             const blob = await new Promise((r) => canvasRef.current.toBlob(r, "image/png"));
             const url = await uploadFile(new File([blob], "signature.png", { type: "image/png" }));
+            setDirty(false);
             onChange(url);
+            return url;
         } catch (e) {
             toast.error(apiError(e, "Could not save the signature."));
+            return null;
         } finally {
             setBusy(false);
         }
     };
+
+    useImperativeHandle(ref, () => ({
+        hasDirtyStrokes: () => dirty && !value,
+        ensureSaved: save,
+    }));
 
     if (value) {
         return (
@@ -281,7 +327,7 @@ export function SignaturePad({ value, onChange, label = "Customer signature" }) 
                     <img src={value} alt="Signature" className="h-20" />
                 </div>
                 <div>
-                    <Button size="sm" variant="ghost" icon={ArrowCounterClockwiseIcon} onClick={() => onChange(null)}>
+                    <Button size="sm" variant="ghost" icon={ArrowCounterClockwiseIcon} onClick={() => { setDirty(false); onChange(null); }}>
                         Sign again
                     </Button>
                 </div>
@@ -302,14 +348,15 @@ export function SignaturePad({ value, onChange, label = "Customer signature" }) 
                 className="h-44 w-full touch-none rounded-md border-2 border-dashed border-line-strong bg-white"
                 aria-label={`${label} pad. Sign with a finger or mouse.`}
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-2">
                 <Button size="sm" variant="ghost" icon={EraserIcon} onClick={clear} disabled={!dirty}>
                     Clear
                 </Button>
                 <Button size="sm" variant="secondary" icon={CheckIcon} onClick={save} disabled={!dirty} loading={busy}>
                     Use this signature
                 </Button>
+                {dirty && <span className="text-xs text-muted">Unsaved strokes will be saved on submit.</span>}
             </div>
         </div>
     );
-}
+});

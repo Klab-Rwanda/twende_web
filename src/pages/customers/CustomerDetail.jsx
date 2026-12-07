@@ -44,7 +44,7 @@ function RiskModal({ customer, open, onClose }) {
             onClose={onClose}
             size="sm"
             title="Risk status"
-            description="Blacklisted customers can't book; Watch needs manager approval (CUS-06)."
+            description="Blacklisted customers can't book; Watch needs manager approval."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -76,7 +76,7 @@ function DriverModal({ customer, open, onClose }) {
             open={open}
             onClose={onClose}
             title="Add a driver"
-            description="Additional or approved drivers, each with a verified licence (CUS-07)."
+            description="Additional or approved drivers, each with a verified licence."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -162,7 +162,7 @@ export default function CustomerDetail() {
             </PageHeader>
 
             {c.anonymised_at && <Notice tone="info" className="mb-6" title="Anonymised">Personal details were removed on {fmtDate(c.anonymised_at)}. Invoices and payments are kept for the legal retention period.</Notice>}
-            {c.risk_status === "BLACKLISTED" && <Notice tone="danger" className="mb-6" title="Blacklisted">This customer cannot book (BR-12).</Notice>}
+            {c.risk_status === "BLACKLISTED" && <Notice tone="danger" className="mb-6" title="Blacklisted">This customer cannot make bookings.</Notice>}
 
             <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <Kpi featured label="Outstanding" value={<Money value={c.outstanding_balance} />} />

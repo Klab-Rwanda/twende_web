@@ -34,7 +34,7 @@ function RefundModal({ deposit, onClose }) {
             onClose={onClose}
             size="sm"
             title={`Refund ${deposit.deposit_number}`}
-            description="Refunds above the threshold need Finance or Manager approval (BR-16)."
+            description="Refunds above the threshold need Finance or Manager approval."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -65,7 +65,7 @@ export default function Deposits() {
 
     return (
         <>
-            <PageHeader overline="Money" title="Deposits" description="Held, applied to charges, refunded or forfeited (BIL-04)." />
+            <PageHeader overline="Money" title="Deposits" description="Held, applied to charges, refunded or forfeited." />
             <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <Kpi featured label="Held now" value={<Money value={sum("held_amount")} />} icon={PiggyBankIcon} tone="blue" />
                 <Kpi label="Applied to charges" value={<Money value={sum("applied_amount")} />} />

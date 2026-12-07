@@ -19,9 +19,11 @@ export default function Customers() {
     const [risk, setRisk] = useState("ALL");
     const [q, setQ] = useState("");
     const search = useDebounced(q.trim(), 300);
+    const allCustomers = useCustomers();
     const customers = useCustomers(
         { search: search || undefined, risk_status: risk === "ALL" || risk === "DUPLICATES" ? undefined : risk }
     );
+    const summaryData = allCustomers.data ?? customers.data ?? [];
 
     return (
         <>
@@ -32,12 +34,12 @@ export default function Customers() {
                 actions={can("customer.create") && <ButtonLink to="/customers/new" variant="primary" icon={UserPlusIcon}>Register customer</ButtonLink>}
             />
             <SummaryStrip
-                loading={customers.isLoading}
+                loading={allCustomers.isLoading && customers.isLoading}
                 items={[
-                    ["Customers", (customers.data ?? []).length],
-                    ["With balance due", (customers.data ?? []).filter((c) => Number(c.outstanding_balance) > 0).length],
-                    ["Total outstanding", <Money key="o" value={(customers.data ?? []).reduce((s, c) => s + Number(c.outstanding_balance || 0), 0)} />],
-                    ["Blacklisted", (customers.data ?? []).filter((c) => c.risk_status === "BLACKLISTED").length],
+                    ["Customers", summaryData.length],
+                    ["With balance due", summaryData.filter((c) => Number(c.outstanding_balance) > 0).length],
+                    ["Total outstanding", <Money key="o" value={summaryData.reduce((s, c) => s + Number(c.outstanding_balance || 0), 0)} />],
+                    ["Blacklisted", summaryData.filter((c) => c.risk_status === "BLACKLISTED").length],
                 ]}
             />
             <Card padded={false}>

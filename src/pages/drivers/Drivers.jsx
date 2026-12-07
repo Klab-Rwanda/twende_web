@@ -47,7 +47,7 @@ function DriverModal({ driver, open, onClose }) {
             open={open}
             onClose={onClose}
             title={driver ? "Edit driver" : "Add driver"}
-            description="Licence classes decide which vehicles a driver can take (DRV-02)."
+            description="Licence classes decide which vehicles a driver can take."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>

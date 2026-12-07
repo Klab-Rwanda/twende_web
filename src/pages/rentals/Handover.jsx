@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, ArrowRightIcon, KeyIcon } from "@phosphor-icons/react";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -10,12 +10,21 @@ import { apiError } from "../../lib/http.js";
 import { Card, Mono, Plate, StatusBadge } from "../../components/ui/Display.jsx";
 import { Button } from "../../components/ui/Button.jsx";
 import { Field, FormGrid, Input, TextareaField, TextField, Checkbox } from "../../components/ui/Form.jsx";
+import { ConfirmDialog } from "../../components/ui/Modal.jsx";
 import { ErrorState, Notice, Spinner } from "../../components/ui/Feedback.jsx";
 import { PhotoSlots, SignaturePad } from "../../components/Capture.jsx";
 import { Checklist, FuelGauge, Stepper } from "../../components/Inspection.jsx";
 
 const STEPS = ["Checks", "Checklist", "Mileage and fuel", "Photos", "Signature"];
 
+function loadDraft(key) {
+    try {
+        const raw = sessionStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+}
 
 function blockers({ customer, vehicle, contract }) {
     const list = [];
@@ -23,7 +32,7 @@ function blockers({ customer, vehicle, contract }) {
     if (customer?.licence_expiry_date && new Date(customer.licence_expiry_date) < new Date(contract.expected_return_datetime))
         list.push(`The customer's licence expires ${fmtDate(customer.licence_expiry_date)}, before the return date.`);
     if (vehicle && !["AVAILABLE", "RESERVED"].includes(vehicle.status))
-        list.push(`The vehicle is ${vehicle.status.toLowerCase().replace(/_/g, " ")}; only available or reserved vehicles can be handed over (BR-02).`);
+        list.push(`The vehicle is ${vehicle.status.toLowerCase().replace(/_/g, " ")}; only available or reserved vehicles can be handed over.`);
     return list;
 }
 
@@ -31,6 +40,9 @@ export default function Handover() {
     const { id } = useParams();
     const navigate = useNavigate();
     const { can, currency } = useAuth();
+    const draftKey = `twende.handover.${id}`;
+    const [initialDraft] = useState(() => loadDraft(draftKey));
+
     const contract = useContract(id);
     const c = contract.data;
     const vehicle = useVehicle(c?.vehicle_id, { enabled: !!c });
@@ -39,23 +51,43 @@ export default function Handover() {
     const categories = useCategories();
     const categoryById = useLookup(categories.data);
 
-    const [step, setStep] = useState(0);
-    const [checklist, setChecklist] = useState({});
-    const [mileage, setMileage] = useState("");
-    const [fuel, setFuel] = useState(null);
-    const [photos, setPhotos] = useState({});
-    const [signature, setSignature] = useState(null);
-    const [truck, setTruck] = useState({ seal_number: "", declared_weight_t: "" });
-    const [notes, setNotes] = useState("");
+    const [step, setStep] = useState(() => initialDraft?.step ?? 0);
+    const [checklist, setChecklist] = useState(() => initialDraft?.checklist ?? {});
+    const [mileage, setMileage] = useState(() => initialDraft?.mileage ?? "");
+    const [fuel, setFuel] = useState(() => initialDraft?.fuel ?? null);
+    const [photos, setPhotos] = useState(() => initialDraft?.photos ?? {});
+    const [signature, setSignature] = useState(() => initialDraft?.signature ?? null);
+    const [truck, setTruck] = useState(() => initialDraft?.truck ?? { seal_number: "", declared_weight_t: "" });
+    const [notes, setNotes] = useState(() => initialDraft?.notes ?? "");
     const [stepError, setStepError] = useState(null);
+    const [confirmOpen, setConfirmOpen] = useState(false);
 
     const [overrideReason, setOverrideReason] = useState("");
-    const [mockDeposit, setMockDeposit] = useState(true);
+    const [mockDeposit, setMockDeposit] = useState(false);
+    const sigRef = useRef(null);
+
+    useEffect(() => {
+        try {
+            sessionStorage.setItem(
+                draftKey,
+                JSON.stringify({ step, checklist, mileage, fuel, photos, signature, truck, notes })
+            );
+        } catch {
+            // Ignore storage unavailability
+        }
+    }, [draftKey, step, checklist, mileage, fuel, photos, signature, truck, notes]);
 
     const save = useApiMutation((body) => handover(id, body), {
         success: "Vehicle handed over. Have a good trip.",
         invalidate: ["contract", "contracts", "rentals-active", "vehicles", "vehicle", "dashboard", "bookings", "deposits"],
-        onSuccess: () => navigate(`/rentals/${id}`),
+        onSuccess: () => {
+            try {
+                sessionStorage.removeItem(draftKey);
+            } catch {
+                // Ignore storage unavailability
+            }
+            navigate(`/rentals/${id}`);
+        },
         errorToast: false,
     });
 
@@ -81,7 +113,7 @@ export default function Handover() {
             rows={2}
             value={overrideReason}
             onChange={(e) => setOverrideReason(e.target.value)}
-            hint="At least 5 characters. Recorded in the audit log with your name (HND-08)."
+            hint="At least 5 characters. Recorded in the audit log with your name."
             placeholder="Licence renewal receipt seen; original arrives Monday."
         />
     );
@@ -91,10 +123,10 @@ export default function Handover() {
     const validate = () => {
         if (step === 1 && items.some(([k]) => !checklist[k])) return "Mark every item as OK or Issue.";
         if (step === 2) {
-            if (mileage === "" || Number(mileage) < 0) return "Enter the odometer reading (BR-09).";
+            if (mileage === "" || Number(mileage) < 0) return "Enter the odometer reading.";
             if (fuel === null) return "Set the fuel level.";
         }
-        if (step === 3 && missingPhotos.length) return `Take the remaining photos: ${missingPhotos.map(([, l]) => l).join(", ")} (HND-04).`;
+        if (step === 3 && missingPhotos.length) return `Take the remaining photos: ${missingPhotos.map(([, l]) => l).join(", ")}.`;
         return null;
     };
     const next = () => {
@@ -102,8 +134,16 @@ export default function Handover() {
         setStepError(err);
         if (!err) setStep((s) => s + 1);
     };
-    const submit = () => {
-        if (!signature) return setStepError("The customer must sign to confirm the vehicle condition (HND-05).");
+    const requestSubmit = async () => {
+        setStepError(null);
+        let sig = signature;
+        if (!sig && sigRef.current?.hasDirtyStrokes()) {
+            sig = await sigRef.current.ensureSaved();
+        }
+        if (!sig) return setStepError("The customer must sign to confirm the vehicle condition.");
+        setConfirmOpen(true);
+    };
+    const confirmSubmit = () => {
         save.mutate({
             starting_mileage: Number(mileage),
             fuel_level: fuel,
@@ -140,15 +180,15 @@ export default function Handover() {
                 {v && <StatusBadge kind="vehicle" value={v.status} />}
             </div>
 
-            <Stepper steps={STEPS} current={step} onStep={setStep} />
+            <Stepper steps={STEPS} current={step} onStep={(s) => { setStepError(null); setStep(s); }} />
 
             <Card>
                 {save.isError && <Notice tone="danger" title="Handover was not saved" className="mb-4">{apiError(save.error)}</Notice>}
                 {serverBlocked && step > 0 && /deposit/i.test(apiError(save.error)) && !mockDeposit && (
                     <div className="mb-4 rounded-xl border border-line bg-sunken/50 p-3">
                         <Checkbox
-                            label="Mock deposit payment at handover (no real money required)"
-                            description="Automatically records the required deposit as held so handover can proceed."
+                            label="Record demo deposit payment at handover (no real money required)"
+                            description="Automatically records the required deposit as held so testing handover can proceed."
                             checked={mockDeposit}
                             onChange={(e) => setMockDeposit(e.target.checked)}
                         />
@@ -161,7 +201,7 @@ export default function Handover() {
                         <h2 className="t-h3">Before you start</h2>
                         {blocks.length > 0 && overrideField}
                         {blocks.length ? (
-                            <Notice tone="danger" title="Handover is blocked (HND-08)">
+                            <Notice tone="danger" title="Handover is blocked">
                                 <ul className="list-disc pl-4">{blocks.map((b) => <li key={b}>{b}</li>)}</ul>
                                 <p className="mt-1">
                                     {canOverride
@@ -178,13 +218,13 @@ export default function Handover() {
                                     {held > 0
                                         ? "Deposit received."
                                         : mockDeposit
-                                          ? "No deposit recorded yet — mock deposit payment is enabled and will record the required deposit on handover."
-                                          : "No deposit recorded yet. Record it on the contract unless the customer has credit terms (BR-17)."}
+                                          ? "No deposit recorded yet — demo deposit recording is enabled and will mark the required deposit as held on handover."
+                                          : "No deposit recorded yet. Record it on the contract unless the customer has credit terms."}
                                 </Notice>
                                 {held <= 0 && (
                                     <Checkbox
-                                        label="Mock deposit payment at handover (demo / no real money)"
-                                        description="Automatically records the required deposit as held when you complete handover."
+                                        label="Record demo deposit payment at handover (demo / no real money)"
+                                        description="Enable only for testing when no real deposit transaction was captured."
                                         checked={mockDeposit}
                                         onChange={(e) => setMockDeposit(e.target.checked)}
                                     />
@@ -230,7 +270,7 @@ export default function Handover() {
                     <div className="flex flex-col gap-4">
                         <h2 className="t-h3">Customer signature</h2>
                         <p className="text-sm text-muted">The customer confirms the vehicle condition, mileage and fuel recorded above.</p>
-                        <SignaturePad value={signature} onChange={setSignature} />
+                        <SignaturePad ref={sigRef} value={signature} onChange={setSignature} />
                     </div>
                 )}
 
@@ -245,12 +285,30 @@ export default function Handover() {
                             Next <ArrowRightIcon className="size-4" />
                         </Button>
                     ) : (
-                        <Button variant="primary" size="lg" icon={KeyIcon} loading={save.isPending} onClick={submit}>
+                        <Button variant="primary" size="lg" icon={KeyIcon} loading={save.isPending} onClick={requestSubmit}>
                             Complete handover
                         </Button>
                     )}
                 </div>
             </Card>
+
+            <ConfirmDialog
+                open={confirmOpen}
+                onClose={() => setConfirmOpen(false)}
+                onConfirm={() => {
+                    setConfirmOpen(false);
+                    confirmSubmit();
+                }}
+                loading={save.isPending}
+                title="Complete vehicle handover?"
+                confirmLabel="Hand over vehicle"
+            >
+                <p>
+                    This starts rental <Mono>{c.contract_number}</Mono> at <strong>{Number(mileage || 0).toLocaleString()} km</strong>
+                    {fuel !== null ? ` with fuel at ${fuel === 0 ? "Empty" : fuel === 1 ? "Full" : `${fuel * 8}/8`}` : ""}.
+                </p>
+                {mockDeposit && <p className="mt-2 text-warning">Demo deposit recording is enabled for this handover.</p>}
+            </ConfirmDialog>
         </div>
     );
 }

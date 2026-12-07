@@ -4,17 +4,17 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useApiMutation, useServiceSchedules } from "../../hooks/queries.js";
 import { bookScheduledService, createServiceSchedule, updateServiceSchedule } from "../../api/operations.js";
 import { fmtDate, number, toDateInput } from "../../lib/format.js";
-import { Badge, Plate } from "../../components/ui/Display.jsx";
+import { Badge, Plate, StatusBadge } from "../../components/ui/Display.jsx";
 import { Button, IconButton } from "../../components/ui/Button.jsx";
 import { Checkbox, Field, FormGrid, Select, SelectField, TextField } from "../../components/ui/Form.jsx";
 import { Modal } from "../../components/ui/Modal.jsx";
 import { DataTable, Toolbar } from "../../components/ui/DataTable.jsx";
-import { EmptyState } from "../../components/ui/Feedback.jsx";
+import { EmptyState, Notice } from "../../components/ui/Feedback.jsx";
 
-const DUE = { OVERDUE: ["danger", "Overdue"], DUE_SOON: ["warning", "Due soon"], OK: ["green", "OK"] };
 const num = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
 
 function ScheduleModal({ schedule, vehicles, onClose }) {
+    const [err, setErr] = useState(null);
     const [form, setForm] = useState(() => ({
         vehicle_id: schedule?.vehicle_id ?? "",
         name: schedule?.name ?? "Engine oil and filter",
@@ -44,6 +44,13 @@ function ScheduleModal({ schedule, vehicles, onClose }) {
         },
         { success: "Service schedule saved", invalidate: ["service-schedules", "alerts"], onSuccess: onClose }
     );
+    const submit = () => {
+        if (!schedule && !form.vehicle_id) return setErr("Choose a vehicle.");
+        if (!form.name.trim()) return setErr("Enter the service name.");
+        if (!num(form.interval_km) && !num(form.interval_days)) return setErr("Set at least a distance or time interval.");
+        setErr(null);
+        save.mutate();
+    };
     return (
         <Modal
             open
@@ -53,10 +60,11 @@ function ScheduleModal({ schedule, vehicles, onClose }) {
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
-                    <Button variant="primary" loading={save.isPending} onClick={() => save.mutate()} disabled={!schedule && !form.vehicle_id}>Save</Button>
+                    <Button variant="primary" loading={save.isPending} onClick={submit}>Save</Button>
                 </>
             }
         >
+            {err && <Notice tone="warning" className="mb-4">{err}</Notice>}
             <FormGrid>
                 {!schedule && (
                     <SelectField label="Vehicle" required placeholder="Choose vehicle" options={vehicles.map((v) => [v.id, `${v.plate_number} · ${v.make} ${v.model}`])} value={form.vehicle_id} onChange={set("vehicle_id")} />
@@ -75,12 +83,22 @@ function ScheduleModal({ schedule, vehicles, onClose }) {
 }
 
 function BookServiceModal({ schedule, onClose }) {
+    const [err, setErr] = useState(null);
     const [form, setForm] = useState({ garage_name: "", start_date: toDateInput(new Date()), estimated_completion_date: "", downtime_hours: 8 });
     const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
     const save = useApiMutation(
         () => bookScheduledService(schedule.id, { ...form, estimated_completion_date: form.estimated_completion_date || null, downtime_hours: Number(form.downtime_hours) || 0 }),
         { success: (o) => `Work order ${o.order_number} opened`, invalidate: ["work-orders", "service-schedules", "vehicles"], onSuccess: onClose }
     );
+    const submit = () => {
+        if (!form.garage_name.trim()) return setErr("Enter the garage name.");
+        if (!form.start_date) return setErr("Pick the start date.");
+        if (form.estimated_completion_date && form.estimated_completion_date < form.start_date) {
+            return setErr("Expected completion cannot be before the start date.");
+        }
+        setErr(null);
+        save.mutate();
+    };
     return (
         <Modal
             open
@@ -90,10 +108,11 @@ function BookServiceModal({ schedule, onClose }) {
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
-                    <Button variant="primary" loading={save.isPending} disabled={!form.garage_name} onClick={() => save.mutate()}>Open work order</Button>
+                    <Button variant="primary" loading={save.isPending} onClick={submit}>Open work order</Button>
                 </>
             }
         >
+            {err && <Notice tone="warning" className="mb-4">{err}</Notice>}
             <FormGrid>
                 <TextField label="Garage" required value={form.garage_name} onChange={set("garage_name")} />
                 <TextField label="Expected downtime (hours)" type="number" min="0" value={form.downtime_hours} onChange={set("downtime_hours")} />
@@ -137,7 +156,7 @@ export default function ServiceSchedules({ vehicles }) {
                     { key: "l", header: "Last done", cell: (s) => `${fmtDate(s.last_done_date)} · ${number(s.last_done_km)} km`, hideOnMobile: true },
                     { key: "n2", header: "Next due", cell: (s) => [s.next_due_km !== null && `${number(s.next_due_km)} km`, s.next_due_date && fmtDate(s.next_due_date)].filter(Boolean).join(" / ") },
                     { key: "r", header: "Left", cell: left, hideOnMobile: true },
-                    { key: "s", header: "Status", cell: (s) => (s.is_active ? <Badge tone={DUE[s.due_status][0]}>{DUE[s.due_status][1]}</Badge> : <Badge>Paused</Badge>) },
+                    { key: "s", header: "Status", cell: (s) => (s.is_active ? <StatusBadge kind="schedule" value={s.due_status} /> : <Badge>Paused</Badge>) },
                     {
                         key: "a",
                         header: "",

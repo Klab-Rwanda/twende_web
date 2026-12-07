@@ -28,7 +28,7 @@ import { Button, IconButton } from "../../components/ui/Button.jsx";
 import { Checkbox, FormGrid, SelectField, TextField } from "../../components/ui/Form.jsx";
 import { ConfirmDialog, Modal } from "../../components/ui/Modal.jsx";
 import { DataTable } from "../../components/ui/DataTable.jsx";
-import { EmptyState, Notice, Spinner } from "../../components/ui/Feedback.jsx";
+import { EmptyState, ErrorState, Notice, Spinner } from "../../components/ui/Feedback.jsx";
 import PoliciesTab from "./PoliciesTab.jsx";
 
 
@@ -60,7 +60,11 @@ function CompanyTab() {
             company.updateTenant(tenantId, compact({ ...d, tax_settings: { ...(tenant.data.tax_settings ?? {}), vat_rate: (vat_rate ?? 18) / 100, vat_inclusive: !!vat_inclusive } })),
         { success: "Company settings saved", invalidate: ["tenant"], onSuccess: () => reload() }
     );
+    const countryOptions = Array.from(
+        new Set(["Rwanda", "Uganda", "Kenya", "Tanzania", "Burundi", "DR Congo", tenant.data?.country].filter(Boolean))
+    ).map((c) => [c, c]);
     if (tenant.isLoading) return <Spinner />;
+    if (tenant.isError) return <ErrorState error={tenant.error} onRetry={tenant.refetch} />;
     return (
         <form onSubmit={handleSubmit((d) => save.mutate(d))} className="flex flex-col gap-6 p-4 md:p-6" noValidate>
             <FormGrid>
@@ -68,12 +72,12 @@ function CompanyTab() {
                 <TextField label="TIN (RRA)" {...register("tin_number")} />
                 <TextField label="Contact email" type="email" {...register("contact_email")} error={errors.contact_email} />
                 <TextField label="Contact phone" type="tel" {...register("contact_phone")} />
-                <TextField label="Country" {...register("country")} />
+                <SelectField label="Country" options={countryOptions} {...register("country")} />
                 <SelectField label="Currency" options={["RWF", "USD", "UGX", "KES", "TZS", "BIF"].map((c) => [c, c])} {...register("currency")} />
             </FormGrid>
             <div className="border-t border-line pt-6">
                 <h3 className="t-h4">Tax</h3>
-                <p className="mb-4 text-sm text-muted">Taxes are settings, never hard-coded (BIL-08). Rwanda VAT is 18% by default.</p>
+                <p className="mb-4 text-sm text-muted">Taxes are configurable per company. Rwanda VAT is 18% by default.</p>
                 <FormGrid>
                     <TextField label="VAT rate (%)" type="number" min="0" max="100" step="0.01" {...register("vat_rate")} error={errors.vat_rate} />
                     <div className="flex items-end pb-2">
@@ -305,7 +309,9 @@ function EditUserModal({ user, roles, branches, onClose }) {
                 </>
             }
         >
-            {current.isLoading || roleIds === null ? (
+            {current.isError ? (
+                <ErrorState error={current.error} onRetry={current.refetch} />
+            ) : current.isLoading || roleIds === null ? (
                 <Spinner />
             ) : (
                 <div className="flex flex-col gap-6">
@@ -367,6 +373,7 @@ function RolesTab() {
         enabled: !!selected,
     });
     const [busy, setBusy] = useState(null);
+    const [pendingRevoke, setPendingRevoke] = useState(null);
     const has = useMemo(() => new Set((granted.data ?? []).map((p) => p.id)), [granted.data]);
     const groups = useMemo(() => {
         const m = new Map();
@@ -375,17 +382,27 @@ function RolesTab() {
     }, [catalog.data]);
     const role = (roles.data ?? []).find((r) => r.id === selected);
 
-    const toggle = async (perm) => {
+    const runToggle = async (perm, revoking) => {
         setBusy(perm.id);
         try {
-            if (has.has(perm.id)) await company.revokePermission(tenantId, selected, perm.id);
+            if (revoking) await company.revokePermission(tenantId, selected, perm.id);
             else await company.grantPermission(tenantId, selected, perm.id);
             await queryClient.invalidateQueries({ queryKey: ["role-permissions", selected] });
+            toast.success(revoking ? `Revoked ${perm.description || perm.key}` : `Granted ${perm.description || perm.key}`);
         } catch (e) {
             toast.error(apiError(e));
         } finally {
             setBusy(null);
+            setPendingRevoke(null);
         }
+    };
+
+    const toggle = (perm) => {
+        if (has.has(perm.id)) {
+            setPendingRevoke(perm);
+            return;
+        }
+        runToggle(perm, false);
     };
 
     if (roles.isLoading || catalog.isLoading) return <Spinner />;
@@ -398,6 +415,7 @@ function RolesTab() {
                     <li key={r.id}>
                         <button
                             type="button"
+                            aria-current={r.id === selected ? "true" : undefined}
                             onClick={() => setRoleId(r.id)}
                             className={`w-full rounded-lg px-3 py-2 text-left text-sm font-semibold whitespace-nowrap cursor-pointer ${r.id === selected ? "bg-ink text-ink-inverse" : "text-ink hover:bg-sunken"}`}
                         >
@@ -428,16 +446,29 @@ function RolesTab() {
                     </div>
                 )}
             </div>
+            <ConfirmDialog
+                open={!!pendingRevoke}
+                onClose={() => setPendingRevoke(null)}
+                onConfirm={() => runToggle(pendingRevoke, true)}
+                loading={busy === pendingRevoke?.id}
+                danger
+                title={`Revoke permission from ${role?.name ?? "role"}?`}
+                confirmLabel="Revoke"
+            >
+                Staff with this role will immediately lose access to <strong>{pendingRevoke?.description || pendingRevoke?.key}</strong>.
+            </ConfirmDialog>
         </div>
     );
 }
 
 function SubscriptionTab() {
     const { tenantId, can } = useAuth();
+    const [pendingPlan, setPendingPlan] = useState(null);
     const sub = useQuery({ queryKey: ["subscription", tenantId], queryFn: () => company.getSubscription(tenantId), enabled: !!tenantId });
     const update = useApiMutation((body) => company.updateSubscription(tenantId, body), {
         success: "Subscription updated",
         invalidate: ["subscription", "tenant"],
+        onSuccess: () => setPendingPlan(null),
     });
     if (sub.isLoading) return <Spinner />;
     if (sub.isError) return <div className="p-4"><Notice tone="danger">{apiError(sub.error)}</Notice></div>;
@@ -448,6 +479,10 @@ function SubscriptionTab() {
         ["Branches", d.usage.branches, d.current.max_branches],
         ["Bookings this month", d.usage.bookings_this_month, null],
     ];
+    const formatPrice = (p) =>
+        p.monthly_price_rwf != null
+            ? `RWF ${Number(p.monthly_price_rwf).toLocaleString()}`
+            : `$${Number(p.monthly_price_usd ?? 0).toLocaleString()}`;
     return (
         <div className="flex flex-col gap-6 p-4 md:p-6">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -473,7 +508,7 @@ function SubscriptionTab() {
                                         <p className="t-h4 text-ink">{p.name}</p>
                                         {active && <Badge tone="green">Current</Badge>}
                                     </div>
-                                    <p className="t-kpi mt-2 tabular text-ink">RWF {Number(p.monthly_price_rwf ?? p.monthly_price_usd ?? 0).toLocaleString()}<span className="text-sm font-normal text-muted"> / mo</span></p>
+                                    <p className="t-kpi mt-2 tabular text-ink">{formatPrice(p)}<span className="text-sm font-normal text-muted"> / mo</span></p>
                                     <ul className="mt-3 flex flex-col gap-1 text-xs text-muted">
                                         <li>{p.max_vehicles ? `Up to ${p.max_vehicles} vehicles` : "Unlimited vehicles"}</li>
                                         <li>{p.max_users ? `Up to ${p.max_users} users` : "Unlimited users"}</li>
@@ -484,8 +519,8 @@ function SubscriptionTab() {
                                     <Button
                                         variant={active ? "secondary" : "primary"}
                                         disabled={active}
-                                        loading={update.isPending}
-                                        onClick={() => update.mutate({ plan: p.key })}
+                                        loading={update.isPending && pendingPlan?.key === p.key}
+                                        onClick={() => setPendingPlan(p)}
                                     >
                                         {active ? "Active plan" : `Switch to ${p.name}`}
                                     </Button>
@@ -495,6 +530,20 @@ function SubscriptionTab() {
                     })}
                 </div>
             </div>
+            <ConfirmDialog
+                open={!!pendingPlan}
+                onClose={() => setPendingPlan(null)}
+                onConfirm={() => update.mutate({ plan: pendingPlan.key })}
+                loading={update.isPending}
+                title={`Switch to ${pendingPlan?.name ?? ""}?`}
+                confirmLabel="Confirm switch"
+            >
+                {pendingPlan && (
+                    <p>
+                        Your billing plan changes to <strong>{pendingPlan.name}</strong> ({formatPrice(pendingPlan)} / mo) and applies immediately.
+                    </p>
+                )}
+            </ConfirmDialog>
         </div>
     );
 }

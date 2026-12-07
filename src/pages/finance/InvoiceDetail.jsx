@@ -44,7 +44,7 @@ function SplitBillModal({ inv, onClose }) {
             open
             onClose={onClose}
             size="lg"
-            title="Split bill (BIL-10)"
+            title="Split bill"
             description="Move selected lines (e.g. fuel or fines) onto a separate invoice for a second payer."
             footer={
                 <>
@@ -92,7 +92,7 @@ export default function InvoiceDetail() {
             </Link>
             <PageHeader
                 overline={label(inv.invoice_type)}
-                title={<Mono className="!text-[28px] !font-extrabold">{inv.invoice_number}</Mono>}
+                title={<Mono className="!text-[28px] !font-bold">{inv.invoice_number}</Mono>}
                 actions={
                     <div className="flex gap-2 print:hidden">
                         <Button variant="ghost" icon={PrinterIcon} onClick={() => window.print()}>Print</Button>
@@ -165,7 +165,7 @@ export default function InvoiceDetail() {
                         />
                     </Card>
                     <Card>
-                        <CardHeader title="RRA EBM" description="Certified electronic invoice (BIL-09)." />
+                        <CardHeader title="RRA EBM" description="Certified electronic invoice." />
                         <DescriptionList
                             cols={1}
                             items={[

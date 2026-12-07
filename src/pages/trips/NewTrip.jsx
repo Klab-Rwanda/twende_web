@@ -116,7 +116,7 @@ export default function NewTrip() {
 
     return (
         <form onSubmit={handleSubmit(submit)} noValidate className="mx-auto max-w-4xl">
-            <PageHeader overline="Trips" title="New trip" description="Match a truck and driver to the cargo, then dispatch." />
+            <PageHeader backTo="/trips" backLabel="Trips" overline="Trips" title="New trip" description="Match a truck and driver to the cargo, then dispatch." />
             <div className="flex flex-col gap-6">
                 {save.isError && <Notice tone="danger" title="The trip was not created">{apiError(save.error)}</Notice>}
                 <Card>
@@ -129,7 +129,7 @@ export default function NewTrip() {
                                 .map((c) => [c.id, `${c.contract_number} · ${c.customer_name || "Customer"} (${c.vehicle_plate || ""})`])}
                             value={contractId}
                             onChange={(e) => pickContract(e.target.value)}
-                            hint="Selecting a contract auto-fills the customer and truck (SRS 4.2 step 4)."
+                            hint="Selecting a contract auto-fills the customer and truck."
                         />
                         <CustomerPicker
                             value={customer}
@@ -160,7 +160,7 @@ export default function NewTrip() {
                             />
                             <TextField label="Volume (m³)" type="number" step="0.1" min="0" {...register("cargo_volume_m3")} />
                             <SelectField
-                                label="Quote basis (SRS 4.2)"
+                                label="Quote basis"
                                 value={pricingBasis}
                                 onChange={(e) => {
                                     setPricingBasis(e.target.value);
@@ -243,12 +243,12 @@ export default function NewTrip() {
                                 label="Driver"
                                 placeholder="Assign later"
                                 options={(drivers.data ?? []).filter((d) => d.status === "AVAILABLE").map((d) => [d.id, `${d.full_name} · ${d.licence_classes.join(", ") || "no classes"}`])}
-                                hint="Only available drivers; the licence class is checked (DRV-02)."
+                                hint="Only available drivers; licence classes are checked."
                                 {...register("driver_id")}
                             />
                         </FormGrid>
                         {overweight && (
-                            <Notice tone="danger" title="Over payload (BR-14)">
+                            <Notice tone="danger" title="Over payload">
                                 {w.cargo_weight_tonnes} t is above this truck's {payload} t capacity. Choose a bigger truck or split the load.
                             </Notice>
                         )}

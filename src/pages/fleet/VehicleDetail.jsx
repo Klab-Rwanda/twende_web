@@ -85,7 +85,7 @@ function DocumentModal({ vehicleId, doc, open, onClose }) {
                     <TextField label="Issued" type="date" {...register("issue_date")} />
                     <TextField label="Expires" type="date" required {...register("expiry_date")} error={errors.expiry_date} />
                 </FormGrid>
-                <Checkbox label="Critical" description="The vehicle can't be rented while this document is expired (BR-03)." {...register("is_critical")} />
+                <Checkbox label="Critical" description="The vehicle can't be rented while this document is expired." {...register("is_critical")} />
                 <TextareaField label="Notes" rows={2} {...register("notes")} />
                 <div>
                     <p className="mb-1.5 text-sm font-semibold text-ink">Scan or PDF</p>
@@ -113,7 +113,7 @@ function StatusModal({ vehicle, open, onClose }) {
             onClose={onClose}
             size="sm"
             title="Change status manually"
-            description="Status normally follows bookings, handovers and returns. Manual changes need a reason and are logged (BR-11)."
+            description="Status normally follows bookings, handovers and returns. Manual changes need a reason and are logged."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -295,7 +295,7 @@ export default function VehicleDetail() {
                         <div className="px-4 pt-4 md:px-6 md:pt-5">
                             <CardHeader
                                 title="Documents"
-                                description="Insurance, registration, inspection and permits (FLT-05)."
+                                description="Insurance, registration, inspection and permits."
                                 actions={can("vehicle.update") && <Button size="sm" icon={PlusIcon} onClick={() => setModal({ doc: null })}>Add document</Button>}
                             />
                         </div>

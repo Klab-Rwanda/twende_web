@@ -1,4 +1,6 @@
-import { NavLink } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, NavLink } from "react-router-dom";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { label as humanize, money } from "../../lib/format.js";
 import { STATUS_TONES, VEHICLE_STATUS_META } from "../../lib/status.js";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -110,7 +112,7 @@ export function Kpi({ label, value, hint, tone, icon: Icon, to, featured = false
                     </span>
                 )}
             </div>
-            <p className={`t-kpi mt-3 truncate ${accent}`}>{value}</p>
+            <p className={`mt-3 break-words text-xl font-semibold tracking-tight tabular sm:text-[26px] sm:leading-8 ${accent}`}>{value}</p>
             {hint && <p className="mt-1 text-[13px] text-muted">{hint}</p>}
         </>
     );
@@ -124,10 +126,19 @@ export function Kpi({ label, value, hint, tone, icon: Icon, to, featured = false
     );
 }
 
-export function PageHeader({ overline, title, description, actions, children }) {
+export function PageHeader({ overline, title, description, actions, backTo, backLabel, children }) {
+    useEffect(() => {
+        document.title = title ? `${title} · Twende` : "Twende · Rental management";
+    }, [title]);
+
     return (
         <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
+                {backTo && (
+                    <Link to={backTo} className="mb-2 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink">
+                        <ArrowLeftIcon className="size-4" aria-hidden /> {backLabel || "Back"}
+                    </Link>
+                )}
                 {overline && <p className="mb-1 text-[13px] text-muted">{overline}</p>}
                 <h1 className="t-h1">{title}</h1>
                 {description && <p className="mt-1 max-w-2xl text-[13px] text-muted">{description}</p>}
@@ -158,9 +169,23 @@ export function DescriptionList({ items, cols = 2 }) {
 }
 
 export function Tabs({ tabs, value, onChange, className = "" }) {
+    const keys = tabs.map((tab) => (Array.isArray(tab) ? tab[0] : tab));
+    const onTabKeyDown = (e, idx) => {
+        let nextIdx = -1;
+        if (e.key === "ArrowRight") nextIdx = (idx + 1) % keys.length;
+        else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + keys.length) % keys.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = keys.length - 1;
+        if (nextIdx >= 0) {
+            e.preventDefault();
+            onChange(keys[nextIdx]);
+            const btns = e.currentTarget.parentElement?.querySelectorAll('[role="tab"]');
+            btns?.[nextIdx]?.focus();
+        }
+    };
     return (
         <div role="tablist" className={`flex gap-5 overflow-x-auto border-b border-line scroll-thin ${className}`}>
-            {tabs.map((tab) => {
+            {tabs.map((tab, idx) => {
                 const [key, text, count] = Array.isArray(tab) ? tab : [tab, humanize(tab)];
                 const active = key === value;
                 return (
@@ -168,8 +193,10 @@ export function Tabs({ tabs, value, onChange, className = "" }) {
                         key={key}
                         role="tab"
                         aria-selected={active}
+                        tabIndex={active ? 0 : -1}
                         type="button"
                         onClick={() => onChange(key)}
+                        onKeyDown={(e) => onTabKeyDown(e, idx)}
                         className={`-mb-px flex items-center gap-2 border-b-2 px-0.5 py-3 text-sm whitespace-nowrap transition-colors cursor-pointer ${
                             active ? "border-amber font-medium text-ink" : "border-transparent text-muted hover:text-ink"
                         }`}
@@ -233,20 +260,26 @@ export function Stat({ label, children, className = "" }) {
 
 
 export function SummaryStrip({ items, loading = false, className = "mb-6" }) {
-    const cols = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5" }[items.length] ?? "lg:grid-cols-4";
+    const gridCols =
+        items.length === 3
+            ? "grid-cols-1 sm:grid-cols-3"
+            : { 2: "grid-cols-2 lg:grid-cols-2", 4: "grid-cols-2 lg:grid-cols-4", 5: "grid-cols-2 lg:grid-cols-5" }[items.length] ??
+              "grid-cols-2 lg:grid-cols-4";
     return (
         <Card tone="navy" padded={false} className={className}>
-            <dl className={`grid grid-cols-2 ${cols}`}>
+            <dl className={`grid ${gridCols}`}>
                 {items.map(([term, value], i) => (
                     <div
                         key={term}
-                        className={`min-w-0 px-5 py-4 md:px-6 md:py-5 ${i > 0 ? "lg:border-l lg:border-line" : ""}`}
+                        className={`min-w-0 px-5 py-4 md:px-6 md:py-5 ${i > 0 ? "border-t border-line sm:border-t-0 lg:border-l lg:border-line" : ""} ${
+                            items.length !== 3 && i >= 2 ? "border-t border-line lg:border-t-0" : ""
+                        }`}
                     >
                         <dt className="flex items-center gap-2 truncate text-xs text-muted">
                             {i === 0 && <span className="size-1.5 shrink-0 rounded-full bg-amber" aria-hidden />}
                             {term}
                         </dt>
-                        <dd className="mt-1.5 truncate text-xl font-semibold tracking-tight tabular text-ink">
+                        <dd className="mt-1.5 break-words text-lg font-semibold tracking-tight tabular text-ink sm:text-xl">
                             {loading ? <span className="inline-block h-6 w-16 animate-pulse rounded bg-sunken" /> : value}
                         </dd>
                     </div>

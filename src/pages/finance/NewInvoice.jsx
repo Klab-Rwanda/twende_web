@@ -61,7 +61,7 @@ export default function NewInvoice() {
 
     return (
         <form onSubmit={handleSubmit(submit)} noValidate className="mx-auto max-w-4xl">
-            <PageHeader overline="Invoices" title="New invoice" description="Use a credit note to reverse an issued invoice (BIL-05)." />
+            <PageHeader backTo="/finance/invoices" backLabel="Invoices" overline="Invoices" title="New invoice" description="Use a credit note to reverse an issued invoice." />
             <div className="flex flex-col gap-6">
                 {save.isError && <Notice tone="danger" title="Not issued">{apiError(save.error)}</Notice>}
                 <Card>

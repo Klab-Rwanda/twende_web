@@ -15,6 +15,7 @@ const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const TYPES = [["WEEKEND", "Days of the week"], ["SEASON", "Season (date range)"], ["HOLIDAY", "Public holiday"]];
 
 function RuleModal({ rule, categories, onClose }) {
+    const [err, setErr] = useState(null);
     const [form, setForm] = useState(() => ({
         name: rule?.name ?? "",
         rule_type: rule?.rule_type ?? "WEEKEND",
@@ -42,6 +43,20 @@ function RuleModal({ rule, categories, onClose }) {
         },
         { success: "Price rule saved", invalidate: ["price-rules"], onSuccess: onClose }
     );
+    const submit = () => {
+        if (!form.name.trim()) return setErr("Enter a rule name.");
+        const pctVal = Number(form.percent_change);
+        if (Number.isNaN(pctVal) || pctVal < -90 || pctVal > 300) return setErr("Price change must be between -90% and 300%.");
+        if (form.rule_type === "WEEKEND") {
+            if (!form.weekdays.length) return setErr("Select at least one day of the week.");
+        } else {
+            if (!form.start_date) return setErr(form.rule_type === "HOLIDAY" ? "Pick the holiday date." : "Pick the start date.");
+            if (form.rule_type === "SEASON" && !form.end_date) return setErr("Pick the end date.");
+            if (form.end_date && form.end_date < form.start_date) return setErr("End date cannot be before start date.");
+        }
+        setErr(null);
+        save.mutate();
+    };
     return (
         <Modal
             open
@@ -51,11 +66,12 @@ function RuleModal({ rule, categories, onClose }) {
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
-                    <Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
+                    <Button variant="primary" loading={save.isPending} onClick={submit}>Save</Button>
                 </>
             }
         >
             <div className="flex flex-col gap-4">
+                {err && <Notice tone="warning">{err}</Notice>}
                 <FormGrid>
                     <TextField label="Name" required value={form.name} onChange={set("name")} placeholder="Weekend surcharge" />
                     <SelectField label="Applies on" options={TYPES} value={form.rule_type} onChange={set("rule_type")} />
@@ -70,8 +86,9 @@ function RuleModal({ rule, categories, onClose }) {
                                 <button
                                     key={d}
                                     type="button"
+                                    aria-pressed={form.weekdays.includes(i)}
                                     onClick={() => toggleDay(i)}
-                                    className={`rounded-full border px-3 py-1 text-sm ${form.weekdays.includes(i) ? "border-ink bg-ink text-ink-inverse" : "border-line text-muted"}`}
+                                    className={`rounded-full border px-3 py-1 text-sm cursor-pointer ${form.weekdays.includes(i) ? "border-ink bg-ink text-ink-inverse" : "border-line text-muted hover:text-ink"}`}
                                 >
                                     {d}
                                 </button>

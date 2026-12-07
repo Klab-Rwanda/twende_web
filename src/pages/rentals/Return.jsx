@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, ArrowRightIcon, ArrowUUpLeftIcon } from "@phosphor-icons/react";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -11,16 +11,31 @@ import { isOutOnRent } from "../../lib/status.js";
 import { Badge, Card, Mono, Plate } from "../../components/ui/Display.jsx";
 import { Button } from "../../components/ui/Button.jsx";
 import { Field, FormGrid, Input, SelectField, TextField } from "../../components/ui/Form.jsx";
+import { ConfirmDialog } from "../../components/ui/Modal.jsx";
 import { ErrorState, Notice, Spinner } from "../../components/ui/Feedback.jsx";
 import { PhotoSlots, SignaturePad } from "../../components/Capture.jsx";
 import { Checklist, FuelGauge, Stepper } from "../../components/Inspection.jsx";
 
 const STEPS = ["Mileage and fuel", "Checklist", "Photos", "Extra charges", "Confirm"];
 
+function loadDraft(key) {
+    try {
+        const raw = sessionStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+}
+
+const fmtFuel = (v) => (v == null ? "—" : v === 0 ? "Empty" : v === 1 ? "Full" : `${Math.round(v * 8)}/8`);
+
 export default function Return() {
     const { id } = useParams();
     const navigate = useNavigate();
     const { can, currency } = useAuth();
+    const draftKey = `twende.return.${id}`;
+    const [initialDraft] = useState(() => loadDraft(draftKey));
+
     const contract = useContract(id);
     const c = contract.data;
     const vehicle = useVehicle(c?.vehicle_id, { enabled: !!c });
@@ -29,21 +44,43 @@ export default function Return() {
     const branches = useBranches();
     const categoryById = useLookup(categories.data);
 
-    const [step, setStep] = useState(0);
-    const [returnedAt, setReturnedAt] = useState(() => toLocalInput(new Date()));
-    const [returnBranchId, setReturnBranchId] = useState("");
-    const [mileage, setMileage] = useState("");
-    const [fuel, setFuel] = useState(null);
-    const [checklist, setChecklist] = useState({});
-    const [photos, setPhotos] = useState({});
-    const [fees, setFees] = useState({ cleaning_fee: "", damage_fee: "", missing_equipment_fee: "", one_way_fee: "" });
-    const [signature, setSignature] = useState(null);
+    const [step, setStep] = useState(() => initialDraft?.step ?? 0);
+    const [returnedAt, setReturnedAt] = useState(() => initialDraft?.returnedAt ?? toLocalInput(new Date()));
+    const [returnBranchId, setReturnBranchId] = useState(() => initialDraft?.returnBranchId ?? "");
+    const [mileage, setMileage] = useState(() => initialDraft?.mileage ?? "");
+    const [fuel, setFuel] = useState(() => initialDraft?.fuel ?? null);
+    const [checklist, setChecklist] = useState(() => initialDraft?.checklist ?? {});
+    const [photos, setPhotos] = useState(() => initialDraft?.photos ?? {});
+    const [fees, setFees] = useState(
+        () => initialDraft?.fees ?? { cleaning_fee: "", damage_fee: "", missing_equipment_fee: "", one_way_fee: "" }
+    );
+    const [signature, setSignature] = useState(() => initialDraft?.signature ?? null);
     const [stepError, setStepError] = useState(null);
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const sigRef = useRef(null);
+
+    useEffect(() => {
+        try {
+            sessionStorage.setItem(
+                draftKey,
+                JSON.stringify({ step, returnedAt, returnBranchId, mileage, fuel, checklist, photos, fees, signature })
+            );
+        } catch {
+            // Ignore storage unavailability
+        }
+    }, [draftKey, step, returnedAt, returnBranchId, mileage, fuel, checklist, photos, fees, signature]);
 
     const save = useApiMutation((body) => returnVehicle(id, body), {
         success: (inv) => `Vehicle received. Final bill ${inv.invoice_number} created.`,
         invalidate: ["contract", "contracts", "rentals-active", "vehicles", "vehicle", "dashboard", "invoices"],
-        onSuccess: (inv) => navigate(can("invoice.view") ? `/finance/invoices/${inv.id}` : `/rentals/${id}`),
+        onSuccess: (inv) => {
+            try {
+                sessionStorage.removeItem(draftKey);
+            } catch {
+                // Ignore storage unavailability
+            }
+            navigate(can("invoice.view") ? `/finance/invoices/${inv.id}` : `/rentals/${id}`);
+        },
         errorToast: false,
     });
 
@@ -68,11 +105,13 @@ export default function Return() {
     const late = new Date(returnedAt) > new Date(c.expected_return_datetime);
     const missingPhotos = REQUIRED_PHOTOS.filter(([k]) => !photos[k]);
     const issues = items.filter(([k]) => checklist[k] === "issue");
+    const drivenKm = mileage !== "" ? Math.max(0, Number(mileage) - startKm) : 0;
+    const fuelShort = before?.fuel_fraction != null && fuel != null && fuel < before.fuel_fraction;
 
     const validate = () => {
         if (step === 0) {
             if (mileage === "") return "Enter the odometer reading.";
-            if (Number(mileage) < startKm) return `Return mileage cannot be lower than the handover mileage of ${startKm.toLocaleString()} km (RET-07).`;
+            if (Number(mileage) < startKm) return `Return mileage cannot be lower than the handover mileage of ${startKm.toLocaleString()} km.`;
             if (fuel === null) return "Set the fuel level.";
         }
         if (step === 1 && items.some(([k]) => !checklist[k])) return "Mark every item as OK or Issue.";
@@ -83,6 +122,12 @@ export default function Return() {
         const err = validate();
         setStepError(err);
         if (!err) setStep((s) => s + 1);
+    };
+    const requestSubmit = async () => {
+        if (!signature && sigRef.current?.hasDirtyStrokes()) {
+            await sigRef.current.ensureSaved();
+        }
+        setConfirmOpen(true);
     };
     const submit = () =>
         save.mutate({
@@ -118,7 +163,7 @@ export default function Return() {
                 </p>
             </div>
 
-            <Stepper steps={STEPS} current={step} onStep={setStep} />
+            <Stepper steps={STEPS} current={step} onStep={(s) => { setStepError(null); setStep(s); }} />
 
             <Card>
                 {save.isError && <Notice tone="danger" title="Return was not saved" className="mb-4">{apiError(save.error)}</Notice>}
@@ -129,7 +174,7 @@ export default function Return() {
                         <FormGrid>
                             <TextField label="Returned at" type="datetime-local" value={returnedAt} onChange={(e) => setReturnedAt(e.target.value)} />
                             <SelectField
-                                label="Return branch (RET-06)"
+                                label="Return branch"
                                 value={returnBranchId || c.return_branch_id || c.pickup_branch_id || ""}
                                 onChange={(e) => setReturnBranchId(e.target.value)}
                                 options={(branches.data ?? []).map((b) => [b.id, b.name])}
@@ -140,12 +185,12 @@ export default function Return() {
                             <Input type="number" inputMode="numeric" min={startKm} value={mileage} onChange={(e) => setMileage(e.target.value)} className="h-14 text-xl tabular" autoFocus />
                         </Field>
                         {mileage !== "" && Number(mileage) >= startKm && (
-                            <p className="text-sm text-muted">Driven: <strong className="text-ink tabular">{(Number(mileage) - startKm).toLocaleString()} km</strong>. Excess km is calculated on the final bill.</p>
+                            <p className="text-sm text-muted">Driven: <strong className="text-ink tabular">{drivenKm.toLocaleString()} km</strong>. Excess km is calculated on the final bill.</p>
                         )}
                         <FuelGauge value={fuel} onChange={setFuel} />
                         {before?.fuel_fraction != null && (
                             <p className="-mt-3 text-xs text-muted">
-                                Handover fuel reading: <strong className="text-ink">{before.fuel_fraction === 0 ? "Empty" : before.fuel_fraction === 1 ? "Full" : `${Math.round(before.fuel_fraction * 8)}/8`}</strong>
+                                Handover fuel reading: <strong className="text-ink">{fmtFuel(before.fuel_fraction)}</strong>
                             </p>
                         )}
                     </div>
@@ -161,7 +206,7 @@ export default function Return() {
                 {step === 2 && (
                     <div className="flex flex-col gap-4">
                         <h2 className="t-h3">Return photos — side-by-side comparison</h2>
-                        <p className="text-sm text-muted">Compare each return angle against the handover photo on the left (RET-02).</p>
+                        <p className="text-sm text-muted">Compare each return angle against the handover photo on the left.</p>
                         {beforeNotes && (
                             <Notice tone="info" title="Notes recorded at handover">{beforeNotes}</Notice>
                         )}
@@ -180,7 +225,7 @@ export default function Return() {
                                             </div>
                                             <span className="text-xs font-medium text-muted">Handover · {l}</span>
                                         </div>
-                                        <PhotoSlots slots={[[k, `Return · ${l}`]]} value={photos} onChange={setPhotos} />
+                                        <PhotoSlots columnsClass="grid-cols-1" slots={[[k, `Return · ${l}`]]} value={photos} onChange={setPhotos} />
                                     </div>
                                 );
                             })}
@@ -191,7 +236,7 @@ export default function Return() {
                 {step === 3 && (
                     <div className="flex flex-col gap-4">
                         <h2 className="t-h3">Extra charges</h2>
-                        <p className="text-sm text-muted">Late return, excess kilometres and fuel shortage are calculated automatically (RET-03). Add what the system can't see.</p>
+                        <p className="text-sm text-muted">Late return, excess kilometres and fuel shortage are calculated automatically. Add any extra charges not tracked automatically.</p>
                         {issues.length > 0 && (
                             <Notice tone="warning" title="Issues found in the checklist">{issues.map(([, l]) => l).join(", ")}</Notice>
                         )}
@@ -205,20 +250,44 @@ export default function Return() {
                                 <TextField key={k} label={`${l} (${currency})`} type="number" min="0" value={fees[k]} onChange={(e) => setFees({ ...fees, [k]: e.target.value })} />
                             ))}
                         </FormGrid>
-                        <p className="text-sm text-muted">Damage charges above the company threshold need approval (DMG-05). Record the damage itself in Damage and incidents.</p>
+                        <p className="text-sm text-muted">Damage charges above the company threshold need approval. Record the damage itself in Damage and incidents.</p>
                     </div>
                 )}
 
                 {step === 4 && (
                     <div className="flex flex-col gap-4">
                         <h2 className="t-h3">Confirm and build the final bill</h2>
-                        <dl className="grid grid-cols-2 gap-3 text-sm">
-                            <dt className="text-muted">Odometer</dt><dd className="text-right tabular text-ink">{Number(mileage).toLocaleString()} km</dd>
-                            <dt className="text-muted">Fuel</dt><dd className="text-right tabular text-ink">{fuel === 0 ? "Empty" : fuel === 1 ? "Full" : `${fuel * 8}/8`}</dd>
-                            <dt className="text-muted">Checklist issues</dt><dd className="text-right text-ink">{issues.length}</dd>
-                            <dt className="text-muted">Extra charges entered</dt><dd className="text-right tabular text-ink">{money(feeTotal, currency)}</dd>
+                        <dl className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-sunken/40 p-4 text-sm">
+                            <dt className="text-muted">Odometer · Distance driven</dt>
+                            <dd className="text-right tabular text-ink">
+                                {Number(mileage).toLocaleString()} km ({drivenKm.toLocaleString()} km driven)
+                            </dd>
+                            <dt className="text-muted">Fuel level</dt>
+                            <dd className={`text-right tabular ${fuelShort ? "font-semibold text-warning" : "text-ink"}`}>
+                                {fmtFuel(fuel)}
+                                {before?.fuel_fraction != null ? ` (handover: ${fmtFuel(before.fuel_fraction)})` : ""}
+                            </dd>
+                            <dt className="text-muted">Return timing</dt>
+                            <dd className={`text-right ${late ? "font-semibold text-warning" : "text-ink"}`}>
+                                {late ? "Late (automatic fee if past grace)" : "On time"}
+                            </dd>
+                            <dt className="text-muted">Checklist issues</dt>
+                            <dd className="text-right text-ink">{issues.length}</dd>
+                            <dt className="text-muted">Extra charges entered</dt>
+                            <dd className="text-right font-semibold tabular text-ink">{money(feeTotal, currency)}</dd>
                         </dl>
-                        <SignaturePad value={signature} onChange={setSignature} label="Customer signature (optional)" />
+                        {(late || fuelShort) && (
+                            <Notice tone="warning" title="Automatic adjustments will be calculated">
+                                {[
+                                    late && "Late return charges (beyond grace period)",
+                                    fuelShort && `Fuel shortage (${fmtFuel(before?.fuel_fraction)} → ${fmtFuel(fuel)})`,
+                                    "Plus any excess km or deposit offset",
+                                ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                            </Notice>
+                        )}
+                        <SignaturePad ref={sigRef} value={signature} onChange={setSignature} label="Customer signature (optional)" />
                     </div>
                 )}
 
@@ -233,12 +302,26 @@ export default function Return() {
                             Next <ArrowRightIcon className="size-4" />
                         </Button>
                     ) : (
-                        <Button variant="primary" size="lg" icon={ArrowUUpLeftIcon} loading={save.isPending} onClick={submit}>
+                        <Button variant="primary" size="lg" icon={ArrowUUpLeftIcon} loading={save.isPending} onClick={requestSubmit}>
                             Receive vehicle
                         </Button>
                     )}
                 </div>
             </Card>
+
+            <ConfirmDialog
+                open={confirmOpen}
+                onClose={() => setConfirmOpen(false)}
+                onConfirm={() => {
+                    setConfirmOpen(false);
+                    submit();
+                }}
+                loading={save.isPending}
+                title="Confirm vehicle return?"
+                confirmLabel="Receive vehicle"
+            >
+                This marks rental <Mono>{c.contract_number}</Mono> as returned and generates the final invoice including automatic adjustments and {money(feeTotal, currency)} in extra charges.
+            </ConfirmDialog>
         </div>
     );
 }

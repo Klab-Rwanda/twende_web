@@ -53,7 +53,7 @@ function QuotePanel({ quote, discount, deposit, currency }) {
                 <span className="text-muted">Deposit to collect</span>
                 <span className="font-semibold tabular text-ink">{money(Number(deposit) || 0, currency)}</span>
             </div>
-            {applied > 0 && <p className="mt-3 text-xs text-muted">Discounts above your limit go to a manager for approval (RAT-07).</p>}
+            {applied > 0 && <p className="mt-3 text-xs text-muted">Discounts above your limit go to a manager for approval.</p>}
         </div>
     );
 }
@@ -73,7 +73,7 @@ function VehicleChooser({ categoryId, branchId, start, end, value, onChange }) {
                 <input type="radio" checked={!value} onChange={() => onChange("")} className="accent-[var(--focus)]" />
                 <span className="flex-1">
                     <span className="block font-semibold text-ink">Any vehicle in this category</span>
-                    <span className="block text-sm text-muted">Reserve capacity; assign the vehicle at handover (RES-05). {free.length} free.</span>
+                    <span className="block text-sm text-muted">Reserve capacity; assign the vehicle at handover. {free.length} free.</span>
                 </span>
             </label>
             {list.map((v) => (
@@ -220,7 +220,7 @@ export default function NewBooking() {
 
     return (
         <form onSubmit={handleSubmit(submit)} noValidate>
-            <PageHeader overline="Bookings" title="New booking" description="Dates, vehicle, customer and extras on one page. The quote updates as you go." />
+            <PageHeader backTo="/bookings" backLabel="Bookings" overline="Bookings" title="New booking" description="Dates, vehicle, customer and extras on one page. The quote updates as you go." />
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="flex flex-col gap-6">
                     {save.isError && <Notice tone="danger" title="The booking was not saved">{apiError(save.error)}</Notice>}
@@ -270,7 +270,7 @@ export default function NewBooking() {
                                 }}
                             />
                             {licenceProblem && (
-                                <Notice tone="warning" title="Licence check (BR-04)">
+                                <Notice tone="warning" title="Licence check">
                                     For self-drive, the licence must be valid until the return date. Update the customer's licence or choose a chauffeur rental.
                                 </Notice>
                             )}
@@ -290,7 +290,7 @@ export default function NewBooking() {
                         <FormSection title="4. Extras, discount and deposit">
                             <div className="flex flex-col gap-3">
                                 {extras.fields.map((f, i) => (
-                                    <div key={f.id} className="grid grid-cols-[minmax(0,1fr)_80px_130px_auto] items-end gap-2">
+                                    <div key={f.id} className="grid grid-cols-1 items-end gap-2 border-b border-line pb-3 last:border-b-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_80px_130px_auto] sm:border-0 sm:pb-0">
                                         <Field label={i === 0 ? "Extra" : undefined}>
                                             <Input placeholder="Child seat, GPS, delivery…" {...register(`extras.${i}.name`)} error={errors.extras?.[i]?.name} />
                                         </Field>
@@ -341,10 +341,27 @@ export default function NewBooking() {
                         <Button type="submit" variant="primary" size="lg" className="mt-6 w-full" loading={save.isPending} disabled={blacklisted}>
                             Save booking
                         </Button>
-                        <p className="mt-3 text-center text-xs text-muted">The vehicle is locked for this period when you save (RES-04).</p>
+                        <p className="mt-3 text-center text-xs text-muted">The vehicle is locked for this period when you save.</p>
                     </Card>
                 </aside>
             </div>
+            {quote.data && (
+                <div className="sticky bottom-3 z-10 mt-6 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/95 p-3 shadow-md backdrop-blur lg:hidden">
+                    <div className="min-w-0">
+                        <p className="text-xs text-muted">Estimated total</p>
+                        <p className="truncate font-semibold tabular text-ink">
+                            {money(
+                                Math.max(0, quote.data.rental_charge + quote.data.extras_total - Math.min(Number(w.discount_amount) || 0, quote.data.rental_charge + quote.data.extras_total)) *
+                                    (1 + quote.data.tax_rate),
+                                currency
+                            )}
+                        </p>
+                    </div>
+                    <Button type="submit" variant="primary" loading={save.isPending} disabled={blacklisted}>
+                        Save booking
+                    </Button>
+                </div>
+            )}
         </form>
     );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
     AddressBookIcon,
@@ -21,11 +21,12 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useTheme } from "../../context/ThemeContext.jsx";
 import { navForUser } from "../../lib/nav.js";
 import { useAlerts, useCustomers, useVehicles } from "../../hooks/queries.js";
+import { useDebounced } from "../../hooks/useDebounced.js";
 import { alertConfig, alertKey, timeFrom } from "../../lib/alerts.js";
 import { Avatar, Plate, StatusBadge, Wordmark } from "../ui/Display.jsx";
 import { IconButton } from "../ui/Button.jsx";
 
-function NavItem({ item, onNavigate }) {
+function NavItem({ item, onNavigate, isDefaultSettings = false }) {
     const { pathname, search } = useLocation();
     const hasQuery = item.to.includes("?");
     return (
@@ -34,14 +35,18 @@ function NavItem({ item, onNavigate }) {
             end={item.end}
             onClick={onNavigate}
             className={({ isActive }) => {
-                const active = hasQuery ? `${pathname}${search}` === item.to : isActive;
+                const active = hasQuery
+                    ? `${pathname}${search}` === item.to || (isDefaultSettings && pathname === "/settings" && !search)
+                    : isActive;
                 return `relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors ${
                     active ? "bg-white/10 font-medium text-ink" : "text-muted hover:bg-white/5 hover:text-ink"
                 }`;
             }}
         >
             {({ isActive }) => {
-                const active = hasQuery ? `${pathname}${search}` === item.to : isActive;
+                const active = hasQuery
+                    ? `${pathname}${search}` === item.to || (isDefaultSettings && pathname === "/settings" && !search)
+                    : isActive;
                 return (
                     <>
                         <item.icon
@@ -58,42 +63,7 @@ function NavItem({ item, onNavigate }) {
     );
 }
 
-
-function MoreGroup({ group, onNavigate }) {
-    const { pathname } = useLocation();
-    const inside = group.items.some((i) => (i.to === "/" ? pathname === "/" : pathname.startsWith(i.to)));
-
-    const [toggled, setToggled] = useState(null);
-    const open = toggled ?? inside;
-    const setOpen = (fn) => setToggled(fn(open));
-    return (
-        <div className="mt-5">
-            <button
-                type="button"
-                onClick={() => setOpen((o) => !o)}
-                aria-expanded={open}
-                className="flex w-full items-center justify-between rounded-lg px-3 pb-1.5 text-xs text-muted/80 hover:text-ink cursor-pointer"
-            >
-                {group.section}
-                <span className="flex items-center gap-1.5">
-                    <span className="rounded-full bg-white/[0.08] px-1.5 text-[11px] tabular">{group.items.length}</span>
-                    <CaretDownIcon className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
-                </span>
-            </button>
-            {open && (
-                <ul className="flex flex-col gap-0.5">
-                    {group.items.map((item) => (
-                        <li key={item.to}>
-                            <NavItem item={item} onNavigate={onNavigate} />
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </div>
-    );
-}
-
-function Sidebar({ onNavigate }) {
+function Sidebar({ onNavigate, headerAction }) {
     const { can, isPlatformAdmin, roles, tenant, signOut, webWorkspaces } = useAuth();
     const groups = navForUser({
         isPlatformAdmin,
@@ -101,12 +71,15 @@ function Sidebar({ onNavigate }) {
         workspaceKeys: webWorkspaces.map((w) => w.key),
         can,
     });
+    const firstSettingsTo = groups.flatMap((g) => g.items).find((i) => i.to.startsWith("/settings?tab="))?.to;
+
     return (
         <nav className="surface-navy flex h-full flex-col dark:border-r dark:border-line dark:bg-[var(--brand-navy)]" aria-label="Main">
-            <div className="flex h-16 shrink-0 items-center gap-2.5 px-6">
+            <div className="flex h-16 shrink-0 items-center justify-between gap-2.5 px-6">
                 <Link to="/" onClick={onNavigate} aria-label="Twende home">
                     <Wordmark />
                 </Link>
+                {headerAction}
             </div>
             <div className="mx-4 mb-2 flex items-center gap-3 rounded-xl bg-sunken px-3 py-2.5">
                 <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber text-[13px] font-medium text-on-amber">
@@ -114,26 +87,24 @@ function Sidebar({ onNavigate }) {
                 </span>
                 <span className="min-w-0">
                     <span className="block truncate text-[13px] font-medium text-ink">{tenant?.name}</span>
-                    <span className="block text-xs text-muted">{isPlatformAdmin ? "Twende platform" : webWorkspaces.map((w) => w.label).join(" · ") || "Rental company"}</span>
+                    <span className="block text-xs text-muted">
+                        {isPlatformAdmin ? "Twende platform" : webWorkspaces.map((w) => w.label).join(" · ") || "Rental company"}
+                    </span>
                 </span>
             </div>
             <div className="flex-1 overflow-y-auto px-4 pb-4 scroll-thin">
-                {groups.map((group) =>
-                    group.collapsible ? (
-                        <MoreGroup key={group.section} group={group} onNavigate={onNavigate} />
-                    ) : (
-                        <div key={group.section} className="mt-5">
-                            <p className="px-3 pb-1.5 text-xs text-muted/80">{group.section}</p>
-                            <ul className="flex flex-col gap-0.5">
-                                {group.items.map((item) => (
-                                    <li key={item.to}>
-                                        <NavItem item={item} onNavigate={onNavigate} />
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    )
-                )}
+                {groups.map((group) => (
+                    <div key={group.section} className="mt-5">
+                        <p className="px-3 pb-1.5 text-xs text-muted/80">{group.section}</p>
+                        <ul className="flex flex-col gap-0.5">
+                            {group.items.map((item) => (
+                                <li key={item.to}>
+                                    <NavItem item={item} onNavigate={onNavigate} isDefaultSettings={item.to === firstSettingsTo} />
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ))}
             </div>
             <div className="border-t border-line px-4 py-3">
                 <button
@@ -149,89 +120,207 @@ function Sidebar({ onNavigate }) {
     );
 }
 
-
 function GlobalSearch() {
     const { can } = useAuth();
     const navigate = useNavigate();
     const [q, setQ] = useState("");
     const [open, setOpen] = useState(false);
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const [activeIdx, setActiveIdx] = useState(0);
     const boxRef = useRef(null);
-    const term = q.trim();
-    const vehicles = useVehicles({}, { enabled: can("vehicle.view") && term.length >= 2 });
-    const customers = useCustomers({ search: term }, { enabled: can("customer.view") && term.length >= 2 });
+    const inputRef = useRef(null);
+    const listboxId = useId();
+
+    const debounced = useDebounced(q.trim(), 250);
+    const activeSearch = open && debounced.length >= 2;
+    const vehicles = useVehicles({}, { enabled: can("vehicle.view") && activeSearch });
+    const customers = useCustomers({ search: debounced }, { enabled: can("customer.view") && activeSearch });
 
     useEffect(() => {
-        const close = (e) => !boxRef.current?.contains(e.target) && setOpen(false);
+        const close = (e) => {
+            if (!boxRef.current?.contains(e.target)) {
+                setOpen(false);
+            }
+        };
+        const onGlobalKey = (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                setMobileOpen(true);
+                setOpen(true);
+                requestAnimationFrame(() => inputRef.current?.focus());
+            }
+        };
         document.addEventListener("mousedown", close);
-        return () => document.removeEventListener("mousedown", close);
+        document.addEventListener("keydown", onGlobalKey);
+        return () => {
+            document.removeEventListener("mousedown", close);
+            document.removeEventListener("keydown", onGlobalKey);
+        };
     }, []);
 
-    const norm = (s) => (s || "").toLowerCase().replace(/\s+/g, "");
-    const vehicleHits = term.length >= 2
-        ? (vehicles.data ?? [])
-              .filter((v) => norm(v.plate_number).includes(norm(term)) || norm(`${v.make}${v.model}`).includes(norm(term)))
-              .slice(0, 5)
-        : [];
-    const customerHits = term.length >= 2 ? (customers.data ?? []).slice(0, 5) : [];
-    const go = (path) => {
-        setOpen(false);
-        setQ("");
-        navigate(path);
+    const hits = useMemo(() => {
+        if (debounced.length < 2) return [];
+        const norm = (s) => (s || "").toLowerCase().replace(/\s+/g, "");
+        const vHits = (vehicles.data ?? [])
+            .filter((v) => norm(v.plate_number).includes(norm(debounced)) || norm(`${v.make}${v.model}`).includes(norm(debounced)))
+            .slice(0, 5)
+            .map((v) => ({ kind: "vehicle", id: `v-${v.id}`, to: `/fleet/${v.id}`, data: v }));
+        const cHits = (customers.data ?? []).slice(0, 5).map((c) => ({
+            kind: "customer",
+            id: `c-${c.id}`,
+            to: `/customers/${c.id}`,
+            data: c,
+        }));
+        return [...vHits, ...cHits];
+    }, [debounced, vehicles.data, customers.data]);
+
+    const clampedIdx = hits.length > 0 ? Math.min(activeIdx, hits.length - 1) : -1;
+
+    const go = useCallback(
+        (path) => {
+            setOpen(false);
+            setMobileOpen(false);
+            setQ("");
+            navigate(path);
+        },
+        [navigate]
+    );
+
+    const onKeyDown = (e) => {
+        if (e.key === "Escape") {
+            setOpen(false);
+            setMobileOpen(false);
+            inputRef.current?.blur();
+            return;
+        }
+        if (!open || hits.length === 0) return;
+        if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActiveIdx((i) => (i + 1) % hits.length);
+        } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActiveIdx((i) => (i - 1 + hits.length) % hits.length);
+        } else if (e.key === "Enter" && clampedIdx >= 0 && hits[clampedIdx]) {
+            e.preventDefault();
+            go(hits[clampedIdx].to);
+        }
     };
 
     if (!can("vehicle.view", "customer.view")) return <div className="flex-1" />;
 
     return (
-        <div ref={boxRef} className="relative w-full max-w-md flex-1">
-            <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <input
-                type="search"
-                value={q}
-                onChange={(e) => {
-                    setQ(e.target.value);
+        <div ref={boxRef} className="relative flex-1 sm:max-w-md">
+            <IconButton
+                label="Search plate, customer or phone"
+                icon={MagnifyingGlassIcon}
+                onClick={() => {
+                    setMobileOpen((v) => !v);
                     setOpen(true);
+                    requestAnimationFrame(() => inputRef.current?.focus());
                 }}
-                onFocus={() => setOpen(true)}
-                placeholder="Search plate, customer or phone"
-                aria-label="Search plate, customer or phone"
-                className="h-10 w-full rounded-full border border-line bg-surface pr-4 pl-10 text-[13px] text-ink placeholder:text-muted/80 outline-none transition focus:border-focus focus:ring-4 focus:ring-focus/10"
+                className="border border-line bg-surface sm:hidden"
             />
-            {open && term.length >= 2 && (
-                <div className="absolute top-12 right-0 left-0 z-40 max-h-96 overflow-y-auto rounded-2xl border border-line bg-raised p-2 shadow-lg">
-                    {vehicleHits.length === 0 && customerHits.length === 0 && (
-                        <p className="px-3 py-4 text-sm text-muted">
-                            {vehicles.isFetching || customers.isFetching ? "Searching…" : `No vehicle or customer matches “${term}”.`}
-                        </p>
+            <div
+                className={
+                    mobileOpen
+                        ? "fixed inset-x-3 top-2 z-50 sm:static sm:inset-auto sm:block"
+                        : "hidden sm:block"
+                }
+            >
+                <div className="relative">
+                    <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                    <input
+                        ref={inputRef}
+                        type="search"
+                        role="combobox"
+                        aria-expanded={open && debounced.length >= 2}
+                        aria-controls={listboxId}
+                        aria-autocomplete="list"
+                        aria-activedescendant={clampedIdx >= 0 ? `${listboxId}-${hits[clampedIdx].id}` : undefined}
+                        value={q}
+                        onChange={(e) => {
+                            setQ(e.target.value);
+                            setActiveIdx(0);
+                            setOpen(true);
+                        }}
+                        onFocus={() => setOpen(true)}
+                        onKeyDown={onKeyDown}
+                        placeholder="Search plate, customer or phone (Ctrl+K)"
+                        aria-label="Search plate, customer or phone"
+                        className="h-10 w-full rounded-full border border-line bg-surface pr-9 pl-10 text-[13px] text-ink placeholder:text-muted/80 shadow-sm outline-none transition focus:border-focus focus:ring-4 focus:ring-focus/10 sm:pr-4 sm:shadow-none"
+                    />
+                    {mobileOpen && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setMobileOpen(false);
+                                setOpen(false);
+                            }}
+                            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-muted hover:text-ink sm:hidden"
+                            aria-label="Close search"
+                        >
+                            <XIcon className="size-4" />
+                        </button>
                     )}
-                    {vehicleHits.map((v) => (
-                        <button
-                            key={v.id}
-                            type="button"
-                            onClick={() => go(`/fleet/${v.id}`)}
-                            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-sunken cursor-pointer"
-                        >
-                            <CarProfileIcon className="size-4 text-muted" aria-hidden />
-                            <Plate>{v.plate_number}</Plate>
-                            <span className="flex-1 truncate text-sm text-ink">
-                                {v.make} {v.model}
-                            </span>
-                            <StatusBadge kind="vehicle" value={v.status} />
-                        </button>
-                    ))}
-                    {customerHits.map((c) => (
-                        <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => go(`/customers/${c.id}`)}
-                            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-sunken cursor-pointer"
-                        >
-                            <AddressBookIcon className="size-4 text-muted" aria-hidden />
-                            <span className="flex-1 truncate text-sm font-medium text-ink">{c.name}</span>
-                            <span className="text-sm text-muted tabular">{c.phone}</span>
-                        </button>
-                    ))}
                 </div>
-            )}
+                {open && debounced.length >= 2 && (
+                    <div
+                        id={listboxId}
+                        role="listbox"
+                        className="absolute top-12 right-0 left-0 z-40 max-h-96 overflow-y-auto rounded-2xl border border-line bg-raised p-2 shadow-lg"
+                    >
+                        {hits.length === 0 && (
+                            <p className="px-3 py-4 text-sm text-muted">
+                                {vehicles.isFetching || customers.isFetching ? "Searching…" : `No vehicle or customer matches “${debounced}”.`}
+                            </p>
+                        )}
+                        {hits.map((hit, idx) => {
+                            const selected = idx === clampedIdx;
+                            if (hit.kind === "vehicle") {
+                                const v = hit.data;
+                                return (
+                                    <button
+                                        key={hit.id}
+                                        id={`${listboxId}-${hit.id}`}
+                                        role="option"
+                                        aria-selected={selected}
+                                        type="button"
+                                        onClick={() => go(hit.to)}
+                                        className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left cursor-pointer ${
+                                            selected ? "bg-sunken" : "hover:bg-sunken"
+                                        }`}
+                                    >
+                                        <CarProfileIcon className="size-4 text-muted" aria-hidden />
+                                        <Plate>{v.plate_number}</Plate>
+                                        <span className="flex-1 truncate text-sm text-ink">
+                                            {v.make} {v.model}
+                                        </span>
+                                        <StatusBadge kind="vehicle" value={v.status} />
+                                    </button>
+                                );
+                            }
+                            const c = hit.data;
+                            return (
+                                <button
+                                    key={hit.id}
+                                    id={`${listboxId}-${hit.id}`}
+                                    role="option"
+                                    aria-selected={selected}
+                                    type="button"
+                                    onClick={() => go(hit.to)}
+                                    className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left cursor-pointer ${
+                                        selected ? "bg-sunken" : "hover:bg-sunken"
+                                    }`}
+                                >
+                                    <AddressBookIcon className="size-4 text-muted" aria-hidden />
+                                    <span className="flex-1 truncate text-sm font-medium text-ink">{c.name}</span>
+                                    <span className="text-sm text-muted tabular">{c.phone}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
         </div>
     );
 }
@@ -242,7 +331,6 @@ const TONE = {
     MEDIUM: { icon: "bg-amber-tint text-amber-text", dot: "bg-amber" },
     LOW: { icon: "bg-sunken text-muted", dot: "bg-link" },
 };
-
 
 function useSeenAlerts(tenantId) {
     const storageKey = `twende.alerts.seen.${tenantId ?? "none"}`;
@@ -258,7 +346,7 @@ function useSeenAlerts(tenantId) {
         try {
             localStorage.setItem(storageKey, JSON.stringify([...next].slice(-SEEN_LIMIT)));
         } catch {
-
+            // Ignore localStorage unavailability
         }
     };
     return {
@@ -291,7 +379,7 @@ function AlertRow({ alert, unread, onOpen }) {
                     <span className="mt-0.5 block text-[13px] leading-snug text-muted">{alert.message}</span>
                     <span className="mt-1.5 flex items-center gap-2 text-xs text-muted">
                         {alert.occurred_at && <span>{timeFrom(alert.occurred_at)}</span>}
-                        <span className="ml-auto inline-flex items-center gap-1 font-medium text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                        <span className="ml-auto inline-flex items-center gap-1 font-medium text-ink opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
                             {cfg.action}
                             <CaretRightIcon className="size-3" aria-hidden />
                         </span>
@@ -324,7 +412,6 @@ function AlertsMenu() {
     }, [open]);
 
     if (!can("alert.view")) return null;
-
 
     const all = (alerts.data ?? []).filter((a) => {
         const cfg = alertConfig(a);
@@ -451,11 +538,19 @@ function UserMenu() {
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
     const navigate = useNavigate();
+
     useEffect(() => {
+        if (!open) return undefined;
         const close = (e) => !ref.current?.contains(e.target) && setOpen(false);
+        const esc = (e) => e.key === "Escape" && setOpen(false);
         document.addEventListener("mousedown", close);
-        return () => document.removeEventListener("mousedown", close);
-    }, []);
+        document.addEventListener("keydown", esc);
+        return () => {
+            document.removeEventListener("mousedown", close);
+            document.removeEventListener("keydown", esc);
+        };
+    }, [open]);
+
     return (
         <div ref={ref} className="relative">
             <button
@@ -463,6 +558,7 @@ function UserMenu() {
                 onClick={() => setOpen((o) => !o)}
                 className="ml-1 flex items-center gap-2.5 rounded-full p-1 pr-3 transition-colors hover:bg-surface cursor-pointer"
                 aria-expanded={open}
+                aria-haspopup="menu"
                 aria-label="Account menu"
             >
                 <Avatar name={user?.name} size="sm" />
@@ -473,9 +569,10 @@ function UserMenu() {
                 <CaretDownIcon className="hidden size-4 text-muted lg:block" aria-hidden />
             </button>
             {open && (
-                <div className="absolute top-12 right-0 z-40 w-56 rounded-2xl border border-line bg-raised p-1.5 shadow-lg">
+                <div role="menu" className="absolute top-12 right-0 z-40 w-56 rounded-2xl border border-line bg-raised p-1.5 shadow-lg">
                     <button
                         type="button"
+                        role="menuitem"
                         onClick={() => {
                             setOpen(false);
                             navigate("/account");
@@ -486,6 +583,7 @@ function UserMenu() {
                     </button>
                     <button
                         type="button"
+                        role="menuitem"
                         onClick={() => signOut()}
                         className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-danger hover:bg-danger-bg cursor-pointer"
                     >
@@ -506,7 +604,7 @@ function BranchScope() {
           ? "No branch assigned"
           : branches.map((b) => b.name).join(", ");
     return (
-        <span className="mr-1 hidden h-10 max-w-52 items-center gap-1.5 truncate rounded-full border border-line bg-surface px-3.5 text-[13px] text-muted xl:flex" title="Branches you can see">
+        <span className="mr-1 hidden h-10 max-w-44 items-center gap-1.5 truncate rounded-full border border-line bg-surface px-3.5 text-[13px] text-muted md:flex xl:max-w-52" title="Branches you can see">
             <MapPinIcon className="size-4 shrink-0" aria-hidden />
             <span className="truncate">{text}</span>
         </span>
@@ -516,7 +614,45 @@ function BranchScope() {
 export default function AppShell() {
     useHashScroll();
     const [drawer, setDrawer] = useState(false);
+    const drawerRef = useRef(null);
     const { theme, toggle } = useTheme();
+
+    useEffect(() => {
+        if (!drawer) return undefined;
+        const previous = document.activeElement;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+
+        const focusableSelector = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+        const first = drawerRef.current?.querySelector(focusableSelector);
+        (first || drawerRef.current)?.focus();
+
+        const onKey = (e) => {
+            if (e.key === "Escape") {
+                setDrawer(false);
+                return;
+            }
+            if (e.key !== "Tab" || !drawerRef.current) return;
+            const list = Array.from(drawerRef.current.querySelectorAll(focusableSelector));
+            if (list.length === 0) return;
+            const head = list[0];
+            const tail = list[list.length - 1];
+            if (e.shiftKey && document.activeElement === head) {
+                e.preventDefault();
+                tail.focus();
+            } else if (!e.shiftKey && document.activeElement === tail) {
+                e.preventDefault();
+                head.focus();
+            }
+        };
+
+        document.addEventListener("keydown", onKey);
+        return () => {
+            document.removeEventListener("keydown", onKey);
+            document.body.style.overflow = prevOverflow;
+            previous?.focus?.();
+        };
+    }, [drawer]);
 
     return (
         <div className="min-h-screen bg-bg">
@@ -529,16 +665,27 @@ export default function AppShell() {
             {drawer && (
                 <div className="fixed inset-0 z-40 lg:hidden">
                     <div className="absolute inset-0 bg-navy/40 backdrop-blur-[2px]" onClick={() => setDrawer(false)} aria-hidden />
-                    <aside className="surface-navy absolute inset-y-0 left-0 w-72 max-w-[85vw] shadow-lg">
-                        <Sidebar onNavigate={() => setDrawer(false)} />
-                        <button
-                            type="button"
-                            onClick={() => setDrawer(false)}
-                            className="absolute top-5 right-4 text-muted hover:text-ink cursor-pointer"
-                            aria-label="Close menu"
-                        >
-                            <XIcon className="size-5" />
-                        </button>
+                    <aside
+                        ref={drawerRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Navigation menu"
+                        tabIndex={-1}
+                        className="surface-navy absolute inset-y-0 left-0 w-72 max-w-[85vw] shadow-lg outline-none"
+                    >
+                        <Sidebar
+                            onNavigate={() => setDrawer(false)}
+                            headerAction={
+                                <button
+                                    type="button"
+                                    onClick={() => setDrawer(false)}
+                                    className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-white/10 hover:text-ink cursor-pointer"
+                                    aria-label="Close menu"
+                                >
+                                    <XIcon className="size-5" />
+                                </button>
+                            }
+                        />
                     </aside>
                 </div>
             )}

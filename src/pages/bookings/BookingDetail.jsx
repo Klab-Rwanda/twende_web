@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, FileTextIcon, HourglassMediumIcon, KeyIcon, ProhibitIcon } from "@phosphor-icons/react";
 import PdfButton from "../../components/PdfButton.jsx";
 import CommunicationLog from "../../components/CommunicationLog.jsx";
@@ -16,9 +17,8 @@ import {
     useDrivers,
     useLookup,
     useVehicle,
-    useVehicles,
 } from "../../hooks/queries.js";
-import { assignBookingVehicle, cancelBooking, createContract, keepBookingHold } from "../../api/operations.js";
+import { assignBookingVehicle, cancelBooking, createContract, keepBookingHold, searchAvailability } from "../../api/operations.js";
 import { fmtDateTime, label } from "../../lib/format.js";
 import { cancelSchema, compact, contractSchema } from "../../validations/schemas.js";
 import { Card, CardHeader, DescriptionList, Mono, Money, PageHeader, Plate, StatusBadge } from "../../components/ui/Display.jsx";
@@ -54,7 +54,7 @@ function ContractModal({ booking, open, onClose }) {
             open={open}
             onClose={onClose}
             title="Generate contract"
-            description="Terms, rates, deposit and mileage come from the booking (CON-01)."
+            description="Terms, rates, deposit and mileage come from the booking."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -73,7 +73,7 @@ function ContractModal({ booking, open, onClose }) {
                         label="Assigned driver"
                         placeholder={drivers.isLoading ? "Loading drivers…" : "Choose a driver"}
                         options={(drivers.data ?? []).filter((d) => d.status === "AVAILABLE").map((d) => [d.id, `${d.full_name} · ${d.licence_classes.join(", ")}`])}
-                        hint="Only available drivers are listed (DRV-02)."
+                        hint="Only available drivers are listed."
                         {...register("assigned_driver_id")}
                     />
                 )}
@@ -120,7 +120,18 @@ function CancelModal({ booking, open, onClose }) {
 
 function AssignVehicleModal({ booking, open, onClose }) {
     const [vehicleId, setVehicleId] = useState("");
-    const vehicles = useVehicles({ category_id: booking.category_id, status: "AVAILABLE" }, { enabled: open });
+    const params = {
+        category_id: booking.category_id,
+        branch_id: booking.pickup_branch_id || undefined,
+        start_datetime: booking.start_datetime,
+        end_datetime: booking.end_datetime,
+    };
+    const vehicles = useQuery({
+        queryKey: ["availability-search", params],
+        queryFn: () => searchAvailability(params),
+        enabled: open,
+    });
+    const available = (vehicles.data ?? []).filter((v) => v.is_available);
     const save = useApiMutation(() => assignBookingVehicle(booking.id, { vehicle_id: vehicleId }), {
         success: "Vehicle assigned to booking",
         invalidate: ["bookings", "booking", "availability-search"],
@@ -130,8 +141,8 @@ function AssignVehicleModal({ booking, open, onClose }) {
         <Modal
             open={open}
             onClose={onClose}
-            title="Assign vehicle (RES-05)"
-            description="Select an available vehicle in this category before generating a contract."
+            title="Assign vehicle"
+            description="Select a vehicle free for this booking period before generating a contract."
             size="sm"
             footer={
                 <>
@@ -142,14 +153,24 @@ function AssignVehicleModal({ booking, open, onClose }) {
                 </>
             }
         >
-            <SelectField
-                label="Available vehicle"
-                required
-                placeholder="Choose a vehicle…"
-                value={vehicleId}
-                onChange={(e) => setVehicleId(e.target.value)}
-                options={(vehicles.data ?? []).map((v) => [v.id, `${v.plate_number} — ${v.make} ${v.model}`])}
-            />
+            {vehicles.isLoading ? (
+                <Spinner label="Checking availability" className="py-6" />
+            ) : vehicles.isError ? (
+                <ErrorState error={vehicles.error} onRetry={vehicles.refetch} />
+            ) : available.length === 0 ? (
+                <Notice tone="warning" title="No vehicles free for these dates">
+                    Every vehicle in this category is booked or unavailable between {fmtDateTime(booking.start_datetime)} and {fmtDateTime(booking.end_datetime)}.
+                </Notice>
+            ) : (
+                <SelectField
+                    label="Available vehicle"
+                    required
+                    placeholder="Choose a vehicle…"
+                    value={vehicleId}
+                    onChange={(e) => setVehicleId(e.target.value)}
+                    options={available.map((v) => [v.vehicle_id, `${v.plate_number} — ${v.make} ${v.model}`])}
+                />
+            )}
         </Modal>
     );
 }
@@ -182,7 +203,7 @@ export default function BookingDetail() {
             </Link>
             <PageHeader
                 overline="Booking"
-                title={<Mono className="!text-[28px] !font-extrabold">{b.booking_number}</Mono>}
+                title={<Mono className="!text-[28px] !font-bold">{b.booking_number}</Mono>}
                 actions={
                     <>
                         <PdfButton path={`/documents/quotations/${b.id}.pdf`} filename={`${b.booking_number}-quotation.pdf`}>Quotation</PdfButton>
@@ -202,7 +223,13 @@ export default function BookingDetail() {
                             </Button>
                         )}
                         {open && !contract && can("contract.create") && (
-                            <Button variant="primary" icon={FileTextIcon} onClick={() => setModal("contract")} disabled={!b.vehicle_id}>
+                            <Button
+                                variant="primary"
+                                icon={FileTextIcon}
+                                onClick={() => setModal("contract")}
+                                disabled={!b.vehicle_id}
+                                title={!b.vehicle_id ? "Assign a vehicle first before generating the contract" : undefined}
+                            >
                                 Generate contract
                             </Button>
                         )}
@@ -218,7 +245,7 @@ export default function BookingDetail() {
             {held && (
                 <Notice tone="warning" className="mb-6" title={`Unpaid hold: released ${fmtDateTime(b.hold_expires_at)}`}>
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <span>This online booking is cancelled automatically unless it is paid by then (RES-09). A MoMo payment for the booking keeps it.</span>
+                        <span>This online booking is cancelled automatically unless it is paid by then. A MoMo payment for the booking keeps it.</span>
                         {can("booking.update") && <KeepHoldButton bookingId={b.id} />}
                     </div>
                 </Notice>

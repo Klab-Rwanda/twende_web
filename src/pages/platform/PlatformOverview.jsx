@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { BuildingsIcon, CheckCircleIcon, ClockIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useAllTenants, usePendingCompanies } from "../../hooks/queries.js";
@@ -9,6 +10,7 @@ import { EmptyState } from "../../components/ui/Feedback.jsx";
 
 export default function PlatformOverview() {
     const { user, can } = useAuth();
+    const navigate = useNavigate();
     const pending = usePendingCompanies({ enabled: can("platform.manage") });
     const tenants = useAllTenants({ enabled: can("tenant.view") });
     const companies = (tenants.data ?? []).filter((t) => !t.is_platform);
@@ -40,6 +42,7 @@ export default function PlatformOverview() {
                 </div>
                 <DataTable
                     query={pending}
+                    onRowClick={() => navigate("/platform/companies")}
                     columns={[
                         { key: "name", header: "Company", cell: (t) => <span className="font-semibold">{t.name}</span> },
                         { key: "contact", header: "Contact", cell: (t) => t.contact_phone || t.contact_email || "—" },

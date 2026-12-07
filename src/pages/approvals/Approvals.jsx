@@ -52,7 +52,7 @@ export default function Approvals() {
             <PageHeader
                 overline="Money and insight"
                 title="Approvals"
-                description="Discounts, refunds, damage charges, overrides and credit rentals waiting for a decision (SRS 9.1)."
+                description="Discounts, refunds, damage charges, overrides and credit rentals waiting for a decision."
             />
             <SummaryStrip
                 loading={approvals.isLoading}
