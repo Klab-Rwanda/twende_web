@@ -44,7 +44,7 @@ export default function Trips() {
             </div>
             {activeTrips.length > 0 && (
                 <Card className="mb-6">
-                    <CardHeader title="Active route corridors" description="Live dispatched and in-transit trucks across routes (SRS 13.2)." />
+                    <CardHeader title="Active route corridors" description="Live dispatched and in-transit trucks across routes." />
                     <div className="grid gap-3 md:grid-cols-2">
                         {activeTrips.slice(0, 4).map((t) => (
                             <button

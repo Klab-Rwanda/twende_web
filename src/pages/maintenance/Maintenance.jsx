@@ -38,7 +38,7 @@ function NewOrderModal({ vehicles, open, onClose }) {
             onClose={onClose}
             size="lg"
             title="Open a work order"
-            description="The slot is reserved on the availability board so bookings can't overlap it (MNT-04)."
+            description="The slot is reserved on the availability board so bookings can't overlap it."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>

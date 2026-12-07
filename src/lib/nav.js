@@ -93,7 +93,7 @@ const ROLE_NAV = {
     RENTAL_OFFICER: [
         { section: OPERATE, items: [ITEMS.dashboard, ITEMS.availability, ITEMS.bookings, ITEMS.rentals, ITEMS.returns] },
         { section: MANAGE, items: [ITEMS.customers, ITEMS.damage] },
-        { section: MONEY, items: [ITEMS.payments] },
+        { section: MONEY, items: [ITEMS.invoices, ITEMS.payments, ITEMS.deposits] },
     ],
     FLEET_MANAGER: [
         { section: OPERATE, items: [ITEMS.dashboard, ITEMS.availability, ITEMS.trips] },
@@ -133,16 +133,15 @@ export function navForUser({ isPlatformAdmin, roleCodes = [], workspaceKeys = []
     if (uniqueRoles.length === 1) return visibleNav(ROLE_NAV[uniqueRoles[0]], can);
 
 
-    const seen = new Set();
-    const combined = [];
+    const allowedByRole = new Set();
     for (const code of uniqueRoles) {
         for (const group of ROLE_NAV[code]) {
-            const items = group.items.filter((i) => (!i.perms || can(...i.perms)) && !seen.has(i.to) && seen.add(i.to));
-            if (items.length === 0) continue;
-            const existing = combined.find((g) => g.section === group.section);
-            if (existing) existing.items.push(...items);
-            else combined.push({ ...group, items });
+            for (const item of group.items) allowedByRole.add(item.to);
         }
     }
-    return combined;
+
+    return NAV.map((group) => ({
+        ...group,
+        items: group.items.filter((i) => allowedByRole.has(i.to) && (!i.perms || can(...i.perms))),
+    })).filter((group) => group.items.length > 0);
 }

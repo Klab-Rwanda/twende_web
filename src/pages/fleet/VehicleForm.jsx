@@ -12,7 +12,7 @@ import { compact, vehicleSchema } from "../../validations/schemas.js";
 import { Card, PageHeader } from "../../components/ui/Display.jsx";
 import { Button, ButtonLink } from "../../components/ui/Button.jsx";
 import { FormGrid, FormSection, SelectField, TextField } from "../../components/ui/Form.jsx";
-import { Notice, Spinner } from "../../components/ui/Feedback.jsx";
+import { ErrorState, Notice, Spinner } from "../../components/ui/Feedback.jsx";
 
 const EMPTY = {
     plate_number: "",
@@ -61,6 +61,7 @@ export default function VehicleForm() {
     });
 
     if (editing && vehicle.isLoading) return <Spinner />;
+    if (editing && vehicle.isError) return <ErrorState error={vehicle.error} onRetry={vehicle.refetch} />;
     const noCategories = categories.data?.length === 0;
 
     return (
@@ -102,7 +103,7 @@ export default function VehicleForm() {
                     </FormSection>
                 </Card>
                 <Card>
-                    <FormSection title="Ownership and value" description="Used to compute book value and depreciation in profitability (FLT-04).">
+                    <FormSection title="Ownership and value" description="Used to compute book value and depreciation in profitability.">
                         <FormGrid cols={3}>
                             <SelectField label="Ownership" options={OWNERSHIP} {...register("ownership_type")} />
                             <TextField label={`Purchase cost (${currency})`} type="number" min="0" {...register("purchase_cost")} error={errors.purchase_cost} />

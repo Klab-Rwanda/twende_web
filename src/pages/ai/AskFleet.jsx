@@ -121,19 +121,27 @@ function Chat() {
 }
 
 function SmartMessage() {
-    const { register, handleSubmit } = useForm({
+    const {
+        register,
+        handleSubmit,
+        formState: { errors },
+    } = useForm({
         defaultValues: { event_type: "payment_reminder", language: "en", recipient_name: "", details: "" },
     });
     const draft = useMutation({
         mutationFn: (d) => smartMessage({ event_type: d.event_type, language: d.language, recipient_name: d.recipient_name, details: { notes: d.details } }),
     });
     const copy = async () => {
-        await navigator.clipboard.writeText(`${draft.data.subject}\n\n${draft.data.body}`);
-        toast.success("Copied. Paste it into WhatsApp, SMS or email.");
+        try {
+            await navigator.clipboard.writeText(`${draft.data.subject}\n\n${draft.data.body}`);
+            toast.success("Copied. Paste it into WhatsApp, SMS or email.");
+        } catch {
+            toast.error("Could not copy — copy the text manually.");
+        }
     };
     return (
         <div className="grid gap-6 p-4 md:p-6 lg:grid-cols-2">
-            <form onSubmit={handleSubmit((d) => draft.mutate(d))} className="flex flex-col gap-4">
+            <form onSubmit={handleSubmit((d) => draft.mutate(d))} className="flex flex-col gap-4" noValidate>
                 <FormGrid>
                     <SelectField
                         label="Message"
@@ -147,7 +155,7 @@ function SmartMessage() {
                     />
                     <SelectField label="Language" options={[["en", "English"], ["rw", "Kinyarwanda"], ["fr", "French"]]} {...register("language")} />
                 </FormGrid>
-                <TextField label="Customer name" {...register("recipient_name", { required: true })} />
+                <TextField label="Customer name" required {...register("recipient_name", { required: "Enter the customer name" })} error={errors.recipient_name} />
                 <TextareaField label="Details" rows={4} placeholder="RAD 214 B due back today 17:00, balance RWF 45,000" {...register("details")} />
                 <div>
                     <Button type="submit" variant="secondary" icon={SparkleIcon} loading={draft.isPending}>Draft message</Button>
@@ -163,7 +171,7 @@ function SmartMessage() {
                         <Button size="sm" className="mt-4" icon={CopyIcon} onClick={copy}>Copy</Button>
                     </Card>
                 ) : (
-                    <p className="text-sm text-muted">Drafts appear here for you to review before sending (AI-04).</p>
+                    <p className="text-sm text-muted">Drafts appear here for you to review before sending.</p>
                 )}
             </div>
         </div>

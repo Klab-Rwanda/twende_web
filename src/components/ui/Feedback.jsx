@@ -40,13 +40,9 @@ export function EmptyState({ icon: Icon, title, description, action, className =
 
 
 export function ErrorState({ error, onRetry, title = "Couldn't load this", className = "" }) {
-    const ref = useRef(null);
     const msg = apiError(error);
-    useEffect(() => {
-        ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, [msg]);
     return (
-        <div ref={ref} className={`flex flex-col items-center px-4 py-10 text-center ${className}`} role="alert">
+        <div className={`flex flex-col items-center px-4 py-10 text-center ${className}`} role="alert">
             <span className="mb-3 inline-flex size-12 items-center justify-center rounded-full bg-danger-bg text-danger">
                 <WarningCircleIcon className="size-6" aria-hidden />
             </span>
@@ -68,7 +64,7 @@ const NOTICE = {
     success: ["bg-success-bg text-success", CheckCircleIcon],
 };
 
-export function Notice({ tone = "info", title, children, className = "", scrollOnError = tone === "danger" }) {
+export function Notice({ tone = "info", title, children, className = "", scrollOnError = false }) {
     const [cls, Icon] = NOTICE[tone];
     const ref = useRef(null);
     const key = typeof children === "string" ? children : title || "";

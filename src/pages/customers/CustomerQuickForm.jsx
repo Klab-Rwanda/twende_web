@@ -175,7 +175,7 @@ export default function CustomerQuickForm({ customer, onCreated, onCancel }) {
                 <div>
                     <Checkbox
                         label="The customer agrees to Twende processing their personal data"
-                        description="ID, licence, photos and signatures, as required by Rwanda Law No. 058/2021 (CUS-08)."
+                        description="ID, licence, photos and signatures, as required by Rwanda Law No. 058/2021."
                         {...register("consent")}
                     />
                     {errors.consent && <p className="mt-1 text-sm text-danger">{errors.consent.message}</p>}

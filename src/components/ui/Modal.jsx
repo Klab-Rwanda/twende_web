@@ -1,54 +1,103 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { XIcon } from "@phosphor-icons/react";
 import { Button, IconButton } from "./Button.jsx";
 
+let openModalCount = 0;
+let savedBodyOverflow = "";
 
-export function Modal({ open, onClose, title, description, children, footer, size = "md" }) {
+const FOCUSABLE_SELECTOR =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export function Modal({ open, onClose, title, description, children, footer, size = "md", dirty = false }) {
     const panelRef = useRef(null);
+    const titleId = useId();
 
     const closeRef = useRef(onClose);
+    const dirtyRef = useRef(dirty);
     useEffect(() => {
         closeRef.current = onClose;
+        dirtyRef.current = dirty;
     });
+
+    const requestClose = useCallback(() => {
+        if (dirtyRef.current && !window.confirm("Discard unsaved changes?")) return;
+        closeRef.current?.();
+    }, []);
 
     useEffect(() => {
         if (!open) return;
         const previous = document.activeElement;
-        const onKey = (e) => e.key === "Escape" && closeRef.current?.();
+        openModalCount += 1;
+        if (openModalCount === 1) {
+            savedBodyOverflow = document.body.style.overflow;
+            document.body.style.overflow = "hidden";
+        }
+
+        const onKey = (e) => {
+            if (e.key === "Escape") {
+                e.stopPropagation();
+                requestClose();
+                return;
+            }
+            if (e.key !== "Tab" || !panelRef.current) return;
+            const focusable = Array.from(panelRef.current.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+                (el) => el.offsetParent !== null
+            );
+            if (focusable.length === 0) {
+                e.preventDefault();
+                panelRef.current.focus();
+                return;
+            }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && (document.activeElement === first || !panelRef.current.contains(document.activeElement))) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        };
+
         document.addEventListener("keydown", onKey);
-        document.body.style.overflow = "hidden";
-        const first = panelRef.current?.querySelector("input, select, textarea, button:not([data-close])");
-        (first || panelRef.current)?.focus();
+        const firstInput = panelRef.current?.querySelector(
+            "input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([data-close]):not([disabled]), a[href]"
+        );
+        (firstInput || panelRef.current)?.focus();
+
         return () => {
             document.removeEventListener("keydown", onKey);
-            document.body.style.overflow = "";
+            openModalCount = Math.max(0, openModalCount - 1);
+            if (openModalCount === 0) {
+                document.body.style.overflow = savedBodyOverflow;
+            }
             previous?.focus?.();
         };
-    }, [open]);
+    }, [open, requestClose]);
 
     if (!open) return null;
     const width = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl", xl: "max-w-5xl" }[size];
 
     return createPortal(
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-            <div className="absolute inset-0 bg-navy/40 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
+            <div className="absolute inset-0 bg-navy/40 backdrop-blur-[2px]" onClick={requestClose} aria-hidden />
             <div
                 ref={panelRef}
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="modal-title"
+                aria-labelledby={titleId}
                 tabIndex={-1}
                 className={`relative flex max-h-[92vh] w-full ${width} flex-col rounded-t-2xl bg-raised shadow-lg outline-none sm:rounded-2xl`}
             >
                 <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-2 md:px-6">
                     <div>
-                        <h2 id="modal-title" className="t-h3">
+                        <h2 id={titleId} className="t-h3">
                             {title}
                         </h2>
                         {description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}
                     </div>
-                    <IconButton label="Close" icon={XIcon} onClick={onClose} data-close className="-mr-2 -mt-1" />
+                    <IconButton label="Close" icon={XIcon} onClick={requestClose} data-close className="-mr-2 -mt-1" />
                 </div>
                 <div className="overflow-y-auto px-5 py-5 md:px-6">{children}</div>
                 {footer && (
@@ -78,7 +127,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, children, confi
                 </>
             }
         >
-            <div className="text-[15px] text-ink">{children}</div>
+            <div className="text-sm text-ink">{children}</div>
         </Modal>
     );
 }

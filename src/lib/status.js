@@ -96,4 +96,13 @@ export const STATUS_TONES = {
     tenant: { PENDING_APPROVAL: "warning", ACTIVE: "green", SUSPENDED: "danger", REJECTED: "neutral" },
     user: { ACTIVE: "green", INACTIVE: "neutral", SUSPENDED: "danger" },
     approval: { PENDING: "warning", APPROVED: "green", REJECTED: "danger" },
+    transfer: {
+        PENDING: "warning",
+        APPROVED: "blue",
+        IN_TRANSIT: "amber",
+        COMPLETED: "green",
+        CANCELLED: "neutral",
+        REJECTED: "danger",
+    },
+    schedule: { OK: "green", DUE_SOON: "warning", OVERDUE: "danger", INACTIVE: "neutral", ACTIVE: "green" },
 };

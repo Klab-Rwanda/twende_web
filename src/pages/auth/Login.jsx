@@ -168,6 +168,9 @@ export default function Login() {
                     Activate
                 </Link>
             </p>
+            <p className="mt-2 text-center text-xs text-muted">
+                Forgot your password? Ask your company administrator to reset it in Settings.
+            </p>
         </AuthLayout>
     );
 }

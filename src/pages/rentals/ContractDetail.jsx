@@ -39,7 +39,8 @@ import { Button, ButtonLink } from "../../components/ui/Button.jsx";
 import { FormGrid, SelectField, TextField, TextareaField } from "../../components/ui/Form.jsx";
 import { Modal } from "../../components/ui/Modal.jsx";
 import { DataTable } from "../../components/ui/DataTable.jsx";
-import { EmptyState, ErrorState, Spinner } from "../../components/ui/Feedback.jsx";
+import { EmptyState, ErrorState, Notice, Spinner } from "../../components/ui/Feedback.jsx";
+import { FuelGauge } from "../../components/Inspection.jsx";
 
 function ChargeModal({ contract, open, onClose }) {
     const { currency } = useAuth();
@@ -61,7 +62,7 @@ function ChargeModal({ contract, open, onClose }) {
             open={open}
             onClose={onClose}
             title="Add a charge"
-            description="Fines, tolls, parking or extra services during the rental (ACT-03)."
+            description="Fines, tolls, parking or extra services during the rental."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -104,7 +105,7 @@ function ExtendModal({ contract, open, onClose }) {
             open={open}
             onClose={onClose}
             title="Extend rental"
-            description="Availability is rechecked and charges recalculated (EXT-01). A conflicting booking blocks the extension."
+            description="Availability is rechecked and charges recalculated. A conflicting booking blocks the extension."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -138,7 +139,7 @@ function DepositModal({ contract, open, onClose }) {
             open={open}
             onClose={onClose}
             title="Record deposit"
-            description="Deposits must be received before handover unless the customer has credit terms (BR-17)."
+            description="Deposits must be received before handover unless the customer has credit terms."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -161,10 +162,11 @@ function SwapVehicleModal({ contract, currentVehicle, open, onClose }) {
     const vehicles = useVehicles({ status: "AVAILABLE" }, { enabled: open });
     const [newVehicleId, setNewVehicleId] = useState("");
     const [oldMileage, setOldMileage] = useState(() => String(currentVehicle?.current_mileage ?? 0));
-    const [oldFuel, setOldFuel] = useState("0.5");
+    const [oldFuel, setOldFuel] = useState(0.5);
     const [newMileage, setNewMileage] = useState("");
-    const [newFuel, setNewFuel] = useState("1");
+    const [newFuel, setNewFuel] = useState(1);
     const [reason, setReason] = useState("");
+    const [formError, setFormError] = useState(null);
 
     const candidateVehicles = (vehicles.data ?? []).filter((v) => v.id !== contract.vehicle_id);
     const save = useApiMutation(
@@ -172,9 +174,9 @@ function SwapVehicleModal({ contract, currentVehicle, open, onClose }) {
             swapVehicle(contract.id, {
                 new_vehicle_id: newVehicleId,
                 swap_mileage_old: Number(oldMileage) || 0,
-                swap_fuel_old: Number(oldFuel) || 0,
+                swap_fuel_old: oldFuel,
                 swap_mileage_new: Number(newMileage) || 0,
-                swap_fuel_new: Number(newFuel) || 0,
+                swap_fuel_new: newFuel,
                 reason: reason.trim(),
             }),
         {
@@ -186,45 +188,55 @@ function SwapVehicleModal({ contract, currentVehicle, open, onClose }) {
 
     const onSelectVehicle = (id) => {
         setNewVehicleId(id);
+        setFormError(null);
         const picked = candidateVehicles.find((v) => v.id === id);
         if (picked) setNewMileage(String(picked.current_mileage ?? 0));
+    };
+
+    const submit = () => {
+        if (!newVehicleId) return setFormError("Choose a replacement vehicle.");
+        if (!reason.trim()) return setFormError("Enter the reason for the vehicle swap.");
+        setFormError(null);
+        save.mutate();
     };
 
     return (
         <Modal
             open={open}
             onClose={onClose}
-            title="Swap vehicle (EXT-03)"
+            title="Swap vehicle"
             description="Transfer this active rental to a replacement vehicle and log an amendment."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
-                    <Button
-                        variant="primary"
-                        loading={save.isPending}
-                        disabled={!newVehicleId || !reason.trim()}
-                        onClick={() => save.mutate()}
-                    >
+                    <Button variant="primary" loading={save.isPending} onClick={submit}>
                         Confirm swap
                     </Button>
                 </>
             }
         >
             <div className="flex flex-col gap-4">
-                <SelectField
-                    label="Replacement vehicle"
-                    required
-                    placeholder="Select available vehicle…"
-                    value={newVehicleId}
-                    onChange={(e) => onSelectVehicle(e.target.value)}
-                    options={candidateVehicles.map((v) => [v.id, `${v.plate_number} — ${v.make} ${v.model}`])}
-                />
+                {formError && <Notice tone="warning">{formError}</Notice>}
+                {vehicles.isLoading ? (
+                    <Spinner label="Loading available vehicles" className="py-4" />
+                ) : candidateVehicles.length === 0 ? (
+                    <Notice tone="warning">No other available vehicles are ready for a swap right now.</Notice>
+                ) : (
+                    <SelectField
+                        label="Replacement vehicle"
+                        required
+                        placeholder="Select available vehicle…"
+                        value={newVehicleId}
+                        onChange={(e) => onSelectVehicle(e.target.value)}
+                        options={candidateVehicles.map((v) => [v.id, `${v.plate_number} — ${v.make} ${v.model}`])}
+                    />
+                )}
                 <FormGrid>
                     <TextField label="Old vehicle mileage (km)" type="number" min="0" value={oldMileage} onChange={(e) => setOldMileage(e.target.value)} />
-                    <TextField label="Old fuel (0–1)" type="number" step="0.125" min="0" max="1" value={oldFuel} onChange={(e) => setOldFuel(e.target.value)} />
                     <TextField label="New vehicle mileage (km)" type="number" min="0" value={newMileage} onChange={(e) => setNewMileage(e.target.value)} />
-                    <TextField label="New fuel (0–1)" type="number" step="0.125" min="0" max="1" value={newFuel} onChange={(e) => setNewFuel(e.target.value)} />
                 </FormGrid>
+                <FuelGauge label="Old vehicle fuel level" value={oldFuel} onChange={setOldFuel} />
+                <FuelGauge label="Replacement vehicle fuel level" value={newFuel} onChange={setNewFuel} />
                 <TextareaField label="Reason" required rows={2} placeholder="Mechanical fault, customer request…" value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
         </Modal>
@@ -261,7 +273,7 @@ export default function ContractDetail() {
             </Link>
             <PageHeader
                 overline="Contract"
-                title={<Mono className="!text-[28px] !font-extrabold">{c.contract_number}</Mono>}
+                title={<Mono className="!text-[28px] !font-bold">{c.contract_number}</Mono>}
                 actions={
                     <div className="flex flex-wrap gap-2 print:hidden">
                         <Button variant="ghost" icon={PrinterIcon} onClick={() => window.print()}>Print</Button>
@@ -358,7 +370,7 @@ export default function ContractDetail() {
                         </Card>
                     )}
                     <Card padded={false} className="print:hidden">
-                        <div className="px-4 pt-4"><CardHeader title="Contact log" description="Calls, messages and notes about this rental (ACT-04)." /></div>
+                        <div className="px-4 pt-4"><CardHeader title="Contact log" description="Calls, messages and notes about this rental." /></div>
                         <CommunicationLog contractId={c.id} />
                     </Card>
                 </div>

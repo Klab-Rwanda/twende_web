@@ -60,22 +60,23 @@ export default function AuthLayout({ children, headline = "Sign in to Twende", l
                 <div className="surface-navy absolute inset-x-0 top-0 h-60 lg:h-[380px]" aria-hidden />
 
                 <div className="relative grid gap-8 p-6 sm:p-10 lg:min-h-[580px] lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12 lg:p-12">
-                    <div className="flex flex-col">
-                        <Link to="/login" aria-label="Twende sign in" className="w-fit">
-                            <Wordmark inverse />
-                        </Link>
-                        <div className="mt-10 flex items-end justify-between gap-6 lg:mt-16">
-                            <div className="max-w-sm">
-                                <h1 className="text-3xl font-semibold leading-tight tracking-tight text-white lg:text-[40px]">{headline}</h1>
-                                <p className="mt-3 text-[15px] text-white/70">{lead}</p>
-                            </div>
-                            <div className="hidden shrink-0 xl:block">
-                                <RoadArt />
+                    <div className="flex flex-col justify-between gap-8">
+                        <div>
+                            <Link to="/login" aria-label="Twende sign in" className="w-fit inline-block">
+                                <Wordmark inverse />
+                            </Link>
+                            <div className="mt-10 flex items-end justify-between gap-6 lg:mt-16">
+                                <div className="max-w-sm">
+                                    <h1 className="text-3xl font-semibold leading-tight tracking-tight text-white lg:text-[40px]">{headline}</h1>
+                                    <p className="mt-3 text-[15px] text-white/70">{lead}</p>
+                                </div>
+                                <div className="hidden shrink-0 xl:block">
+                                    <RoadArt />
+                                </div>
                             </div>
                         </div>
 
-
-                        <ul className="absolute left-12 right-[496px] top-[412px] hidden gap-3 lg:flex">
+                        <ul className="hidden gap-3 pt-4 lg:flex">
                             {POINTS.map(([Icon, label]) => (
                                 <li key={label} className="flex flex-1 flex-col gap-3 rounded-2xl bg-sunken p-4">
                                     <span className="inline-flex size-9 items-center justify-center rounded-xl bg-amber-tint text-amber-text">

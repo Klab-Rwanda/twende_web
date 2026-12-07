@@ -48,7 +48,7 @@ function ImportVehiclesModal({ onClose }) {
             onClose={onClose}
             size="lg"
             title="Bulk import vehicles (CSV)"
-            description="Upload or paste CSV rows with plate_number, make, model, year, category and branch (FLT-08)."
+            description="Upload or paste CSV rows with plate_number, make, model, year, category and branch."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Close</Button>

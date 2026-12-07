@@ -1,17 +1,16 @@
 import { useState } from "react";
-import { CheckIcon, MagnifyingGlassIcon, ShieldWarningIcon, UserPlusIcon } from "@phosphor-icons/react";
+import { CheckIcon, MagnifyingGlassIcon, ShieldWarningIcon, SpinnerGapIcon, UserPlusIcon } from "@phosphor-icons/react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useCustomers } from "../hooks/queries.js";
 import { useDebounced } from "../hooks/useDebounced.js";
-import { fmtDate, label } from "../lib/format.js";
+import { fmtDate, label as humanize } from "../lib/format.js";
 import { Badge, StatusBadge } from "./ui/Display.jsx";
 import { Button } from "./ui/Button.jsx";
-import { Input } from "./ui/Form.jsx";
+import { Field, Input } from "./ui/Form.jsx";
 import { Modal } from "./ui/Modal.jsx";
 import CustomerQuickForm from "../pages/customers/CustomerQuickForm.jsx";
 
-
-export default function CustomerPicker({ value, onChange, error }) {
+export default function CustomerPicker({ value, onChange, error, label, required, id, "aria-describedby": describedBy }) {
     const { can } = useAuth();
     const [q, setQ] = useState("");
     const [creating, setCreating] = useState(false);
@@ -19,16 +18,32 @@ export default function CustomerPicker({ value, onChange, error }) {
     const results = useCustomers({ search: term }, { enabled: term.length >= 2 });
     const selected = value;
 
+    const wrap = (content) =>
+        label ? (
+            <Field label={label} error={error} required={required} id={id}>
+                {({ id: fieldId, describedBy: fieldDesc }) => content({ inputId: fieldId, inputDesc: fieldDesc })}
+            </Field>
+        ) : (
+            <>
+                {content({ inputId: id, inputDesc: describedBy })}
+                {error && (
+                    <p className="mt-1.5 text-[13px] text-danger" role="alert">
+                        {error.message || String(error)}
+                    </p>
+                )}
+            </>
+        );
+
     if (selected) {
         const blocked = selected.risk_status === "BLACKLISTED";
         const expired = selected.licence_expiry_date && new Date(selected.licence_expiry_date) < new Date();
-        return (
+        return wrap(() => (
             <div className={`rounded-md border p-4 ${blocked ? "border-danger bg-danger-bg" : "border-line bg-sunken"}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <p className="font-semibold text-ink">{selected.name}</p>
                         <p className="text-sm text-muted tabular">
-                            {selected.phone} · {label(selected.customer_type)}
+                            {selected.phone} · {humanize(selected.customer_type)}
                         </p>
                         <p className="mt-1 text-sm text-muted">
                             Licence: {selected.driving_licence_number ? `valid to ${fmtDate(selected.licence_expiry_date)}` : "not recorded"}
@@ -44,27 +59,29 @@ export default function CustomerPicker({ value, onChange, error }) {
                 </div>
                 {blocked && (
                     <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-danger">
-                        <ShieldWarningIcon className="size-4" /> Blacklisted customers cannot book (BR-12).
+                        <ShieldWarningIcon className="size-4" /> Blacklisted customers cannot make bookings.
                     </p>
                 )}
                 {selected.risk_status === "WATCH" && (
                     <p className="mt-2 text-sm text-warning">On watch: a manager must approve this rental.</p>
                 )}
             </div>
-        );
+        ));
     }
 
-    return (
+    return wrap(({ inputId, inputDesc }) => (
         <div className="flex flex-col gap-2">
             <div className="flex gap-2">
                 <div className="relative flex-1">
                     <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
                     <Input
+                        id={inputId}
+                        aria-describedby={inputDesc}
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
                         placeholder="Name, phone or ID number"
-                        aria-label="Search customers"
+                        aria-label={label ? undefined : "Search customers"}
                         className="pl-9"
                         error={error}
                     />
@@ -75,10 +92,14 @@ export default function CustomerPicker({ value, onChange, error }) {
                     </Button>
                 )}
             </div>
-            {error && <p className="text-sm text-danger">{error.message}</p>}
             {term.length >= 2 && (
                 <ul className="max-h-64 overflow-y-auto rounded-md border border-line bg-surface">
-                    {results.isLoading && <li className="px-4 py-3 text-sm text-muted">Searching…</li>}
+                    {results.isLoading && (
+                        <li className="flex items-center gap-2 px-4 py-3 text-sm text-muted">
+                            <SpinnerGapIcon className="size-4 animate-spin" aria-hidden />
+                            Searching…
+                        </li>
+                    )}
                     {results.data?.length === 0 && (
                         <li className="px-4 py-3 text-sm text-muted">No customer found. Register them with “New”.</li>
                     )}
@@ -113,5 +134,5 @@ export default function CustomerPicker({ value, onChange, error }) {
                 />
             </Modal>
         </div>
-    );
+    ));
 }

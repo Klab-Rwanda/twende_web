@@ -61,7 +61,7 @@ function PlanModal({ plan, categories, vehicles, open, onClose }) {
             onClose={onClose}
             size="lg"
             title={plan ? "Edit rate plan" : "New rate plan"}
-            description="The engine combines month, week, day and hour, and never charges more for 6 days than for a week (SRS 8.1)."
+            description="The engine combines month, week, day and hour, and never charges more for 6 days than for a week."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -107,22 +107,44 @@ function PlanModal({ plan, categories, vehicles, open, onClose }) {
 
 function QuoteCalculator({ categories }) {
     const { tenantId, currency } = useAuth();
-    const now = new Date();
-    now.setMinutes(0, 0, 0);
-    const { register, handleSubmit } = useForm({
-        defaultValues: { category_id: "", start: toLocalInput(now), end: toLocalInput(addDays(now, 10)), discount_pct: 0 },
+    const [initialWindow] = useState(() => {
+        const d = new Date();
+        d.setMinutes(0, 0, 0);
+        return { start: toLocalInput(d), end: toLocalInput(addDays(d, 10)) };
+    });
+    const {
+        register,
+        handleSubmit,
+        setError,
+        formState: { errors },
+    } = useForm({
+        defaultValues: { category_id: "", start: initialWindow.start, end: initialWindow.end, discount_pct: 0 },
     });
     const quote = useMutation({
         mutationFn: (d) => calculateQuote(tenantId, { category_id: d.category_id, start_datetime: toIso(d.start), end_datetime: toIso(d.end), discount_pct: Number(d.discount_pct) || 0 }),
     });
     const q = quote.data;
+    const onSubmit = (d) => {
+        if (new Date(d.end) <= new Date(d.start)) {
+            setError("end", { message: "Return must be after pickup" });
+            return;
+        }
+        quote.mutate(d);
+    };
     return (
         <div className="grid gap-6 p-4 md:p-6 lg:grid-cols-2">
-            <form onSubmit={handleSubmit((d) => quote.mutate(d))} className="flex flex-col gap-4">
-                <SelectField label="Category" placeholder="Choose category" options={categories.map((c) => [c.id, c.name])} {...register("category_id", { required: true })} />
+            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+                <SelectField
+                    label="Category"
+                    required
+                    placeholder="Choose category"
+                    options={categories.map((c) => [c.id, c.name])}
+                    {...register("category_id", { required: "Choose a category" })}
+                    error={errors.category_id}
+                />
                 <FormGrid>
-                    <TextField label="From" type="datetime-local" {...register("start")} />
-                    <TextField label="To" type="datetime-local" {...register("end")} />
+                    <TextField label="From" type="datetime-local" required {...register("start", { required: "Pick the start time" })} error={errors.start} />
+                    <TextField label="To" type="datetime-local" required {...register("end", { required: "Pick the end time" })} error={errors.end} />
                 </FormGrid>
                 <TextField label="Discount %" type="number" min="0" max="100" {...register("discount_pct")} />
                 <div>

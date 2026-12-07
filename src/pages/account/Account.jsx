@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ShieldCheckIcon, SignOutIcon } from "@phosphor-icons/react";
+import toast from "react-hot-toast";
+import { CopyIcon, ShieldCheckIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useApiMutation } from "../../hooks/queries.js";
 import { changePassword, disable2fa, setup2fa, verify2fa } from "../../api/auth.js";
@@ -9,6 +10,7 @@ import { changePasswordSchema } from "../../validations/schemas.js";
 import { Avatar, Badge, Card, CardHeader, DescriptionList, Mono, PageHeader } from "../../components/ui/Display.jsx";
 import { Button } from "../../components/ui/Button.jsx";
 import { TextField } from "../../components/ui/Form.jsx";
+import { ConfirmDialog } from "../../components/ui/Modal.jsx";
 import { Notice } from "../../components/ui/Feedback.jsx";
 
 export default function Account() {
@@ -16,6 +18,17 @@ export default function Account() {
     const [setupInfo, setSetupInfo] = useState(null);
     const [code, setCode] = useState("");
     const [disablePwd, setDisablePwd] = useState("");
+    const [confirmSignOutAll, setConfirmSignOutAll] = useState(false);
+
+    const copySecret = async () => {
+        if (!setupInfo?.secret) return;
+        try {
+            await navigator.clipboard.writeText(setupInfo.secret);
+            toast.success("Secret key copied");
+        } catch {
+            toast.error("Could not copy — copy the key manually.");
+        }
+    };
     const {
         register,
         handleSubmit,
@@ -63,7 +76,7 @@ export default function Account() {
                 <Card>
                     <CardHeader
                         title="Two-factor authentication (2FA)"
-                        description="Required for administrators, finance users and approvers (SRS 10.3)."
+                        description="Required for administrators, finance users and approvers."
                     />
                     {user?.two_factor_enabled ? (
                         <div className="flex flex-col gap-4">
@@ -81,7 +94,13 @@ export default function Account() {
                     ) : setupInfo ? (
                         <div className="flex flex-col gap-4">
                             <Notice tone="info" title="Add this key to Google Authenticator or Authy">
-                                Secret key: <Mono>{setupInfo.secret}</Mono>
+                                <div className="mt-1 flex flex-wrap items-center gap-2">
+                                    <span>Secret key: <Mono>{setupInfo.secret}</Mono></span>
+                                    <Button size="sm" variant="outline" icon={CopyIcon} onClick={copySecret}>Copy key</Button>
+                                </div>
+                                {setupInfo.qr_code && (
+                                    <img src={setupInfo.qr_code} alt="2FA QR code" className="mt-3 size-36 rounded-lg bg-white p-2" />
+                                )}
                             </Notice>
                             <TextField label="Enter 6-digit code to confirm" inputMode="numeric" maxLength={6} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
                             <div className="flex gap-2">
@@ -111,10 +130,23 @@ export default function Account() {
                     </form>
                 </Card>
                 <Card>
-                    <CardHeader title="Devices" description="Lost a phone? Sign out everywhere (SRS 10.3)." />
-                    <Button variant="danger-outline" icon={SignOutIcon} onClick={() => signOut(true)}>Sign out of all devices</Button>
+                    <CardHeader title="Devices" description="Lost a phone? Sign out everywhere." />
+                    <Button variant="danger-outline" icon={SignOutIcon} onClick={() => setConfirmSignOutAll(true)}>Sign out of all devices</Button>
                 </Card>
             </div>
+            <ConfirmDialog
+                open={confirmSignOutAll}
+                onClose={() => setConfirmSignOutAll(false)}
+                onConfirm={() => {
+                    setConfirmSignOutAll(false);
+                    signOut(true);
+                }}
+                danger
+                title="Sign out of all devices?"
+                confirmLabel="Sign out everywhere"
+            >
+                Every active session on phones, tablets and browsers — including this one — will be signed out immediately.
+            </ConfirmDialog>
         </div>
     );
 }

@@ -110,10 +110,32 @@ function Profitability() {
                         />
                     </Field>
                     <Field label="From">
-                        <Input type="date" value={params.start_date} onChange={(e) => { setPreset("custom"); setRange([new Date(e.target.value), to]); }} className="w-40" />
+                        <Input
+                            type="date"
+                            value={params.start_date}
+                            onChange={(e) => {
+                                if (!e.target.value) return;
+                                const d = new Date(`${e.target.value}T00:00:00`);
+                                if (Number.isNaN(d.getTime())) return;
+                                setPreset("custom");
+                                setRange([d, to]);
+                            }}
+                            className="w-40"
+                        />
                     </Field>
                     <Field label="To">
-                        <Input type="date" value={params.end_date} onChange={(e) => { setPreset("custom"); setRange([from, new Date(e.target.value)]); }} className="w-40" />
+                        <Input
+                            type="date"
+                            value={params.end_date}
+                            onChange={(e) => {
+                                if (!e.target.value) return;
+                                const d = new Date(`${e.target.value}T00:00:00`);
+                                if (Number.isNaN(d.getTime())) return;
+                                setPreset("custom");
+                                setRange([from, d]);
+                            }}
+                            className="w-40"
+                        />
                     </Field>
                 </Toolbar>
             </Card>

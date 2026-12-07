@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,6 +22,7 @@ import { Modal } from "../../components/ui/Modal.jsx";
 import { DataTable } from "../../components/ui/DataTable.jsx";
 import { EmptyState, ErrorState, Notice, Spinner } from "../../components/ui/Feedback.jsx";
 import { FileUpload, SignaturePad } from "../../components/Capture.jsx";
+import { FuelGauge } from "../../components/Inspection.jsx";
 
 function CostModal({ trip, open, onClose }) {
     const { currency } = useAuth();
@@ -68,16 +69,17 @@ function PodModal({ trip, open, onClose }) {
     const [photo, setPhoto] = useState(null);
     const [gps, setGps] = useState(null);
     const [err, setErr] = useState(null);
+    const sigRef = useRef(null);
     const {
         register,
         handleSubmit,
         formState: { errors },
     } = useForm({ resolver: zodResolver(podSchema), defaultValues: { recipient_name: "", delivered_at: toLocalInput(new Date()) } });
     const save = useApiMutation(
-        (d) =>
+        ({ sigUrl, ...d }) =>
             addProofOfDelivery(
                 trip.id,
-                compact({ ...d, delivered_at: toIso(d.delivered_at), signature_url: signature, delivery_photo_url: photo ?? undefined, gps_latitude: gps?.[0], gps_longitude: gps?.[1] })
+                compact({ ...d, delivered_at: toIso(d.delivered_at), signature_url: sigUrl, delivery_photo_url: photo ?? undefined, gps_latitude: gps?.[0], gps_longitude: gps?.[1] })
             ),
         { success: "Delivery confirmed", invalidate: ["trip", "trips"], onSuccess: onClose }
     );
@@ -86,20 +88,29 @@ function PodModal({ trip, open, onClose }) {
             (p) => setGps([p.coords.latitude, p.coords.longitude]),
             () => setErr("Location unavailable; the delivery is saved without GPS.")
         );
+    const onValidPod = async (d) => {
+        setErr(null);
+        let sigUrl = signature;
+        if (!sigUrl && sigRef.current?.hasDirtyStrokes()) {
+            sigUrl = await sigRef.current.ensureSaved();
+        }
+        if (!sigUrl) return setErr("The recipient must sign.");
+        save.mutate({ ...d, sigUrl });
+    };
     return (
         <Modal
             open={open}
             onClose={onClose}
             size="lg"
             title="Proof of delivery"
-            description="Photo, recipient signature, time and location (TRP-04)."
+            description="Photo, recipient signature, time and location."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
                     <Button
                         variant="primary"
                         loading={save.isPending}
-                        onClick={handleSubmit((d) => (signature ? save.mutate(d) : setErr("The recipient must sign.")))}
+                        onClick={(e) => handleSubmit(onValidPod)(e)}
                     >
                         Confirm delivery
                     </Button>
@@ -117,7 +128,7 @@ function PodModal({ trip, open, onClose }) {
                         {gps ? `${gps[0].toFixed(4)}, ${gps[1].toFixed(4)}` : "Add my location"}
                     </Button>
                 </div>
-                <SignaturePad value={signature} onChange={setSignature} label="Recipient signature" />
+                <SignaturePad ref={sigRef} value={signature} onChange={setSignature} label="Recipient signature" />
                 {err && <Notice tone="warning">{err}</Notice>}
             </div>
         </Modal>
@@ -126,12 +137,13 @@ function PodModal({ trip, open, onClose }) {
 
 export default function TripDetail() {
     const { id } = useParams();
-    const { can } = useAuth();
+    const { can, tenant } = useAuth();
     const [modal, setModal] = useState(null);
     const [endMileage, setEndMileage] = useState("");
-    const [endFuel, setEndFuel] = useState("0.5");
+    const [endFuel, setEndFuel] = useState(0.5);
     const [postNotes, setPostNotes] = useState("");
     const [createInv, setCreateInv] = useState(true);
+    const [closeErr, setCloseErr] = useState(null);
     const trip = useTrip(id);
     const t = trip.data;
     const vehicles = useVehicles({}, { enabled: can("vehicle.view") });
@@ -139,11 +151,12 @@ export default function TripDetail() {
     const customer = useCustomer(t?.customer_id, { enabled: !!t && can("customer.view") });
     const vehicleById = useLookup(vehicles.data);
     const driverById = useLookup(drivers.data);
+    const vatRate = Math.round((tenant?.tax_settings?.vat_rate ?? 0.18) * 100);
     const close = useApiMutation(
         () =>
             closeTrip(id, {
                 ...(endMileage !== "" ? { ending_mileage: Number(endMileage) } : {}),
-                fuel_level: Number(endFuel),
+                fuel_level: endFuel,
                 post_trip_notes: postNotes.trim() || null,
                 create_invoice: createInv,
             }),
@@ -209,7 +222,7 @@ export default function TripDetail() {
                         />
                     </Card>
                     <Card padded={false}>
-                        <div className="px-4 pt-4 md:px-6 md:pt-5"><CardHeader title="Costs" description="Fuel, tolls, border fees, allowance and loading (TRP-02)." /></div>
+                        <div className="px-4 pt-4 md:px-6 md:pt-5"><CardHeader title="Costs" description="Fuel, tolls, border fees, allowance and loading." /></div>
                         <DataTable
                             rows={t.costs ?? []}
                             empty={<EmptyState title="No costs logged" className="py-8" />}
@@ -254,6 +267,14 @@ export default function TripDetail() {
                                             loading="lazy"
                                             src={`https://www.openstreetmap.org/export/embed.html?bbox=${pod.gps_longitude - 0.01},${pod.gps_latitude - 0.01},${pod.gps_longitude + 0.01},${pod.gps_latitude + 0.01}&layer=mapnik&marker=${pod.gps_latitude},${pod.gps_longitude}`}
                                         />
+                                        <a
+                                            href={`https://www.openstreetmap.org/?mlat=${pod.gps_latitude}&mlon=${pod.gps_longitude}#map=15/${pod.gps_latitude}/${pod.gps_longitude}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="text-xs font-medium text-link hover:underline"
+                                        >
+                                            Open map in OpenStreetMap ↗
+                                        </a>
                                     </div>
                                 )}
                             </div>
@@ -270,40 +291,41 @@ export default function TripDetail() {
                 open={modal === "close"}
                 onClose={() => setModal(null)}
                 title="Close trip & post-trip inspection"
-                description="Record post-trip odometer, fuel and condition, generate the final invoice, and release the truck and driver (SRS 4.2 step 8)."
+                description="Record post-trip odometer, fuel and condition, generate the final invoice, and release the truck and driver."
                 footer={
                     <>
                         <Button variant="ghost" onClick={() => setModal(null)}>Cancel</Button>
-                        <Button variant="primary" loading={close.isPending} onClick={() => close.mutate()}>Close trip</Button>
+                        <Button
+                            variant="primary"
+                            loading={close.isPending}
+                            onClick={() => {
+                                if (endMileage !== "" && truck && Number(endMileage) < truck.current_mileage) {
+                                    setCloseErr(`Ending odometer cannot be below ${truck.current_mileage.toLocaleString()} km.`);
+                                    return;
+                                }
+                                setCloseErr(null);
+                                close.mutate();
+                            }}
+                        >
+                            Close trip
+                        </Button>
                     </>
                 }
             >
                 <div className="flex flex-col gap-4">
-                    <FormGrid>
-                        <TextField
-                            label="Ending odometer (km)"
-                            type="number"
-                            min={truck?.current_mileage ?? 0}
-                            placeholder={truck ? String(truck.current_mileage) : "0"}
-                            value={endMileage}
-                            onChange={(e) => setEndMileage(e.target.value)}
-                            hint={truck ? `Last recorded: ${truck.current_mileage.toLocaleString()} km` : undefined}
-                        />
-                        <SelectField
-                            label="Fuel level"
-                            value={endFuel}
-                            onChange={(e) => setEndFuel(e.target.value)}
-                            options={[
-                                ["0", "Empty (0/8)"],
-                                ["0.25", "Quarter (2/8)"],
-                                ["0.5", "Half (4/8)"],
-                                ["0.75", "Three-quarters (6/8)"],
-                                ["1", "Full (8/8)"],
-                            ]}
-                        />
-                    </FormGrid>
+                    {closeErr && <Notice tone="warning">{closeErr}</Notice>}
+                    <TextField
+                        label="Ending odometer (km)"
+                        type="number"
+                        min={truck?.current_mileage ?? 0}
+                        placeholder={truck ? String(truck.current_mileage) : "0"}
+                        value={endMileage}
+                        onChange={(e) => setEndMileage(e.target.value)}
+                        hint={truck ? `Last recorded: ${truck.current_mileage.toLocaleString()} km` : undefined}
+                    />
+                    <FuelGauge label="Fuel level" value={endFuel} onChange={setEndFuel} />
                     <TextareaField label="Post-trip inspection notes" rows={2} value={postNotes} onChange={(e) => setPostNotes(e.target.value)} placeholder="Tyres, lights, cargo bay clean, no new damage…" />
-                    <Checkbox label="Generate final customer invoice with tax (18% VAT)" checked={createInv} onChange={(e) => setCreateInv(e.target.checked)} />
+                    <Checkbox label={`Generate final customer invoice with tax (${vatRate}% VAT)`} checked={createInv} onChange={(e) => setCreateInv(e.target.checked)} />
                 </div>
             </Modal>
         </>

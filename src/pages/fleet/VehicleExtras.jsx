@@ -5,12 +5,10 @@ import { useApiMutation, useBranches, useTransfers } from "../../hooks/queries.j
 import { updateVehicle } from "../../api/fleet.js";
 import { cancelTransfer, dispatchTransfer, receiveTransfer, requestTransfer } from "../../api/operations.js";
 import { fmtDateTime, toIso, toLocalInput } from "../../lib/format.js";
-import { Badge, Card, CardHeader } from "../../components/ui/Display.jsx";
+import { Card, CardHeader, StatusBadge } from "../../components/ui/Display.jsx";
 import { Button, IconButton } from "../../components/ui/Button.jsx";
 import { FormGrid, Input, SelectField, TextField } from "../../components/ui/Form.jsx";
-import { Modal } from "../../components/ui/Modal.jsx";
-
-const TRANSFER_TONE = { REQUESTED: "warning", IN_TRANSIT: "violet", RECEIVED: "green", CANCELLED: "neutral" };
+import { ConfirmDialog, Modal } from "../../components/ui/Modal.jsx";
 
 function EquipmentModal({ vehicle, onClose }) {
     const [items, setItems] = useState(() => (vehicle.equipment?.length ? vehicle.equipment : [{ name: "Spare tyre", quantity: 1 }]).map((e) => ({ serial_number: "", ...e })));
@@ -27,7 +25,7 @@ function EquipmentModal({ vehicle, onClose }) {
             open
             onClose={onClose}
             title="Equipment with this vehicle"
-            description="Listed on the rental contract and checked at handover and return (FLT-10)."
+            description="Listed on the rental contract and checked at handover and return."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -37,7 +35,7 @@ function EquipmentModal({ vehicle, onClose }) {
         >
             <div className="flex flex-col gap-2">
                 {items.map((e, i) => (
-                    <div key={i} className="grid grid-cols-[1fr_4.5rem_8rem_auto] items-center gap-2">
+                    <div key={i} className="grid grid-cols-1 items-center gap-2 border-b border-line pb-2 last:border-b-0 sm:grid-cols-[1fr_4.5rem_8rem_auto] sm:border-0 sm:pb-0">
                         <Input aria-label="Item" value={e.name} placeholder="Jack, warning triangle, child seat…" onChange={(ev) => update(i, "name", ev.target.value)} />
                         <Input aria-label="Quantity" type="number" min="1" value={e.quantity} onChange={(ev) => update(i, "quantity", ev.target.value)} />
                         <Input aria-label="Serial number" value={e.serial_number ?? ""} placeholder="Serial (optional)" onChange={(ev) => update(i, "serial_number", ev.target.value)} />
@@ -158,8 +156,13 @@ function MileageAction({ transfer, kind }) {
 export function TransferCard({ vehicle }) {
     const { can } = useAuth();
     const [open, setOpen] = useState(false);
+    const [confirmCancelId, setConfirmCancelId] = useState(null);
     const transfers = useTransfers({ vehicle_id: vehicle.id });
-    const cancel = useApiMutation((id) => cancelTransfer(id), { success: "Transfer cancelled", invalidate: ["transfers", "availability"] });
+    const cancel = useApiMutation((id) => cancelTransfer(id), {
+        success: "Transfer cancelled",
+        invalidate: ["transfers", "availability"],
+        onSuccess: () => setConfirmCancelId(null),
+    });
     const list = (transfers.data ?? []).slice(0, 4);
     const active = list.find((t) => ["REQUESTED", "IN_TRANSIT"].includes(t.status));
     const canMove = can("vehicle.update");
@@ -177,7 +180,7 @@ export function TransferCard({ vehicle }) {
                         <li key={t.id} className="flex flex-col gap-2 text-sm">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="text-ink">{t.from_branch_name} → {t.to_branch_name}</span>
-                                <Badge tone={TRANSFER_TONE[t.status]}>{t.status.replace("_", " ").toLowerCase()}</Badge>
+                                <StatusBadge kind="transfer" value={t.status === "REQUESTED" ? "PENDING" : t.status === "RECEIVED" ? "COMPLETED" : t.status} />
                             </div>
                             <span className="text-muted">
                                 {t.status === "RECEIVED" ? `Arrived ${fmtDateTime(t.received_at)}` : `Planned ${fmtDateTime(t.planned_departure)} – ${fmtDateTime(t.planned_arrival)}`}
@@ -186,7 +189,7 @@ export function TransferCard({ vehicle }) {
                             {canMove && t === active && (
                                 <div className="flex flex-wrap items-end gap-2">
                                     <MileageAction transfer={t} kind={t.status === "REQUESTED" ? "dispatch" : "receive"} />
-                                    <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => cancel.mutate(t.id)}>Cancel</Button>
+                                    <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => setConfirmCancelId(t.id)}>Cancel</Button>
                                 </div>
                             )}
                         </li>
@@ -194,6 +197,17 @@ export function TransferCard({ vehicle }) {
                 </ul>
             )}
             {open && <TransferModal vehicle={vehicle} onClose={() => setOpen(false)} />}
+            <ConfirmDialog
+                open={!!confirmCancelId}
+                onClose={() => setConfirmCancelId(null)}
+                onConfirm={() => cancel.mutate(confirmCancelId)}
+                loading={cancel.isPending}
+                danger
+                title="Cancel branch transfer?"
+                confirmLabel="Cancel transfer"
+            >
+                This will cancel the scheduled branch transfer and return the vehicle to normal branch availability.
+            </ConfirmDialog>
         </Card>
     );
 }

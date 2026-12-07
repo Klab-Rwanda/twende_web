@@ -59,7 +59,7 @@ function DamageModal({ vehicles, contracts, open, onClose }) {
             onClose={onClose}
             size="lg"
             title="Record damage"
-            description="Charging a customer above the threshold needs approval (DMG-05)."
+            description="Charging a customer above the threshold needs approval."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -109,7 +109,7 @@ function IncidentModal({ vehicles, contracts, drivers, open, onClose }) {
             onClose={onClose}
             size="lg"
             title="Report an incident"
-            description="Accidents, fines, theft, breakdowns and complaints (DMG-03). Fines are matched to the rental active at the time."
+            description="Accidents, fines, theft, breakdowns and complaints. Fines are matched to the rental active at the time."
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -190,14 +190,17 @@ function InsuranceClaimModal({ policies, vehicles, damages, initialDamage, onClo
     const [claimDate, setClaimDate] = useState(toDateInput(new Date()));
     const [notes, setNotes] = useState("");
 
-    const [newPolicy, setNewPolicy] = useState({
-        vehicle_id: initialDamage?.vehicle_id ?? vehicles[0]?.id ?? "",
-        insurer_name: "",
-        policy_number: "",
-        cover_type: "COMPREHENSIVE",
-        premium_amount: "0",
-        start_date: toDateInput(new Date()),
-        expiry_date: toDateInput(new Date(Date.now() + 365 * 86400000)),
+    const [newPolicy, setNewPolicy] = useState(() => {
+        const now = new Date();
+        return {
+            vehicle_id: initialDamage?.vehicle_id ?? vehicles[0]?.id ?? "",
+            insurer_name: "",
+            policy_number: "",
+            cover_type: "COMPREHENSIVE",
+            premium_amount: "0",
+            start_date: toDateInput(now),
+            expiry_date: toDateInput(new Date(now.getTime() + 365 * 86400000)),
+        };
     });
 
     const vehicleById = useLookup(vehicles);

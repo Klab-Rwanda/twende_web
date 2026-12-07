@@ -13,8 +13,12 @@ import { EmptyState } from "../../components/ui/Feedback.jsx";
 function InvitationModal({ result, onClose }) {
     const link = `${window.location.origin}/activate?token=${encodeURIComponent(result.invitation_token)}`;
     const copy = async (text) => {
-        await navigator.clipboard.writeText(text);
-        toast.success("Copied");
+        try {
+            await navigator.clipboard.writeText(text);
+            toast.success("Copied");
+        } catch {
+            toast.error("Could not copy — copy manually from the box.");
+        }
     };
     return (
         <Modal open onClose={onClose} title={`${result.company_name} is approved`} description="Send the owner this one-time invitation. It creates the first company account." footer={<Button variant="primary" onClick={onClose}>Done</Button>}>

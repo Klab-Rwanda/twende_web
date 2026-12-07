@@ -27,7 +27,7 @@ import { Badge, Card, PageHeader, Plate, StatusBadge, SummaryStrip, Tabs } from 
 import { Button } from "../../components/ui/Button.jsx";
 import { Field, Input, Select, TextField, SelectField } from "../../components/ui/Form.jsx";
 import { DataTable, Toolbar } from "../../components/ui/DataTable.jsx";
-import { EmptyState, ErrorState, Spinner } from "../../components/ui/Feedback.jsx";
+import { EmptyState, ErrorState, Notice, Spinner } from "../../components/ui/Feedback.jsx";
 
 const DAY = 86400000;
 
@@ -121,23 +121,26 @@ function Board({ from, days, vehicles, blocks, conflicts, categories, customers,
     }, [blocks, from, to]);
 
     return (
-        <div className="overflow-x-auto scroll-thin">
+        <div className="max-h-[70vh] overflow-auto scroll-thin">
             <div style={{ minWidth: 240 + dayWidth * days }}>
 
-                <div className="sticky top-0 z-10 flex border-b border-line bg-sunken">
-                    <div className="sticky left-0 z-10 w-60 shrink-0 border-r border-line bg-sunken px-4 py-2 text-xs font-normal text-muted">
+                <div className="sticky top-0 z-20 flex border-b border-line bg-sunken">
+                    <div className="sticky left-0 z-30 w-60 shrink-0 border-r border-line bg-sunken px-4 py-2 text-xs font-normal text-muted">
                         Vehicle
                     </div>
-                    {dates.map((d) => {
+                    {dates.map((d, idx) => {
                         const isToday = d.getTime() === today.getTime();
                         const weekend = [0, 6].includes(d.getDay());
+                        const showMonth = idx === 0 || d.getDate() === 1;
                         return (
                             <div
                                 key={d.toISOString()}
                                 style={{ width: dayWidth }}
                                 className={`shrink-0 border-r border-line px-1 py-2 text-center text-xs ${isToday ? "bg-amber-tint font-bold text-amber-text" : weekend ? "text-muted" : "text-ink"}`}
                             >
-                                <div className="font-semibold">{d.toLocaleDateString("en-GB", { weekday: days > 14 ? "narrow" : "short" })}</div>
+                                <div className="font-semibold">
+                                    {showMonth ? d.toLocaleDateString("en-GB", { month: "short" }) : d.toLocaleDateString("en-GB", { weekday: days > 14 ? "narrow" : "short" })}
+                                </div>
                                 <div className="tabular">{d.getDate()}</div>
                             </div>
                         );
@@ -173,10 +176,12 @@ function Board({ from, days, vehicles, blocks, conflicts, categories, customers,
                                 ))}
                                 {grounded && (
                                     <div
-                                        className={`pointer-events-none absolute inset-y-2 left-0 right-0 flex items-center rounded-sm px-2 text-xs font-semibold text-on-status opacity-80 ${VEHICLE_STATUS_META[v.status].bar}`}
+                                        className={`pointer-events-none absolute inset-y-2 left-0 right-0 flex items-center rounded-sm px-2 text-xs font-semibold text-on-status opacity-95 ${VEHICLE_STATUS_META[v.status].bar}`}
                                     >
-                                        {VEHICLE_STATUS_META[v.status].label}
-                                        {v.status_reason ? ` · ${v.status_reason}` : ""}
+                                        <span className="rounded bg-black/25 px-1.5 py-0.5 text-white">
+                                            {VEHICLE_STATUS_META[v.status].label}
+                                            {v.status_reason ? ` · ${v.status_reason}` : ""}
+                                        </span>
                                     </div>
                                 )}
                                 {rowBlocks.map((b) => {
@@ -253,11 +258,15 @@ function CapacityTable({ from, days, branchId }) {
                 <thead>
                     <tr className="bg-sunken">
                         <th className="sticky left-0 bg-sunken px-4 py-2 text-left text-xs font-normal text-muted">Category</th>
-                        {dates.map((d) => (
-                            <th key={d} className="px-2 py-2 text-center text-xs font-semibold text-muted tabular">
-                                {new Date(d).getDate()}
-                            </th>
-                        ))}
+                        {dates.map((d, idx) => {
+                            const dt = new Date(d);
+                            const showMonth = idx === 0 || dt.getDate() === 1;
+                            return (
+                                <th key={d} className="px-2 py-2 text-center text-xs font-semibold text-muted tabular">
+                                    {showMonth ? dt.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : dt.getDate()}
+                                </th>
+                            );
+                        })}
                     </tr>
                 </thead>
                 <tbody>
@@ -467,6 +476,11 @@ export default function AvailabilityBoard() {
                             </Badge>
                         )}
                     </div>
+                    {(!can("booking.view") || !can("contract.view") || !can("maintenance.view")) && (
+                        <Notice tone="info" className="m-4 mb-0">
+                            Showing only schedules your account has permission to view ({[can("booking.view") && "bookings", can("contract.view") && "active rentals", can("maintenance.view") && "maintenance"].filter(Boolean).join(", ") || "none"}).
+                        </Notice>
+                    )}
                     {vehicles.isLoading || loading ? (
                         <Spinner label="Loading the board" />
                     ) : vehicles.isError || error ? (
@@ -501,11 +515,14 @@ export default function AvailabilityBoard() {
                         <Field label="From">
                             <Input type="date" value={toDateInput(from)} onChange={(e) => e.target.value && setFrom(startOfDay(new Date(e.target.value)))} className="w-40" />
                         </Field>
+                        <Field label="Show">
+                            <Select value={days} onChange={(e) => setDays(Number(e.target.value))} options={[[7, "Week"], [14, "2 weeks"], [30, "Month"]]} className="w-32" />
+                        </Field>
                         <Field label="Branch">
                             <Select value={filters.branch} onChange={set("branch")} placeholder="All branches" options={(branches.data ?? []).map((b) => [b.id, b.name])} className="w-44" />
                         </Field>
                     </Toolbar>
-                    <CapacityTable from={from} days={14} branchId={filters.branch} />
+                    <CapacityTable from={from} days={days} branchId={filters.branch} />
                 </Card>
             )}
         </>

@@ -63,8 +63,8 @@ export default function PoliciesTab() {
                                 <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-3">
                                     <div className="min-w-0">
                                         <p className="text-sm text-ink">{text}</p>
-                                        <p className="text-xs text-muted">
-                                            {ref} · Default {kind === "bool" ? (p.default ? "on" : "off") : `${Number(p.default).toLocaleString()}${kind === "money" ? ` ${currency}` : ""}`}
+                                        <p className="text-xs text-muted" title={ref}>
+                                            Default {kind === "bool" ? (p.default ? "on" : "off") : `${Number(p.default).toLocaleString()}${kind === "money" ? ` ${currency}` : ""}`}
                                             {p.customised && <Badge tone="blue" className="ml-2">Changed</Badge>}
                                         </p>
                                     </div>
@@ -88,7 +88,7 @@ export default function PoliciesTab() {
                 </section>
             ))}
             <section>
-                <CardHeader title="Contract templates by language (CON-02)" description="Custom legal clauses printed on rental agreement PDFs when a contract has no custom terms." />
+                <CardHeader title="Contract templates by language" description="Custom legal clauses printed on rental agreement PDFs when a contract has no custom terms." />
                 <div className="flex flex-col gap-3">
                     <div className="max-w-xs">
                         <SelectField

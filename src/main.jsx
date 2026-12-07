@@ -5,8 +5,8 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { Toaster } from "react-hot-toast";
 import "./styles.css";
 import App from "./App.jsx";
-import { AuthProvider } from "./context/AuthContext.jsx";
-import { ThemeProvider } from "./context/ThemeContext.jsx";
+import { AuthProvider } from "./context/AuthProvider.jsx";
+import { ThemeProvider } from "./context/ThemeProvider.jsx";
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -38,7 +38,7 @@ createRoot(document.getElementById("root")).render(
                                 border: "1px solid var(--border)",
                                 borderRadius: "10px",
                                 boxShadow: "var(--shadow-md)",
-                                fontSize: "15px",
+                                fontSize: "14px",
                             },
                             success: { iconTheme: { primary: "var(--success)", secondary: "var(--surface)" } },
                             error: { iconTheme: { primary: "var(--danger)", secondary: "var(--surface)" } },

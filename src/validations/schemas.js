@@ -227,7 +227,7 @@ export const bookingSchema = z
     });
 
 export const cancelSchema = z.object({
-    reason: req("A reason is required (RES-07)").min(3, "Give a short reason"),
+    reason: req("A reason is required").min(3, "Give a short reason"),
     cancellation_fee: money(),
 });
 
@@ -367,7 +367,7 @@ export const invoiceSchema = z.object({
 export const momoSchema = z.object({
     payment_method: req(),
     phone_number: phone,
-    amount: z.coerce.number({ message: "Enter the amount" }).positive("Payments must be positive (BR-10)"),
+    amount: z.coerce.number({ message: "Enter the amount" }).positive("Payments must be positive"),
     customer_email: z.email("The payment provider needs an email address"),
 });
 
