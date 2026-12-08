@@ -5,6 +5,10 @@ const blankToUndef = (v) => (v === "" || v === null || (typeof v === "number" &&
 
 const req = (msg = "Required") => z.string().trim().min(1, msg);
 const opt = z.preprocess(blankToUndef, z.string().trim().optional());
+const optTin = z.preprocess(
+    blankToUndef,
+    z.string().trim().regex(/^\d{9}$/, "TIN number must be a 9-digit number").optional()
+);
 const optEmail = z.preprocess(blankToUndef, z.email("Enter a valid email address").optional());
 const phone = z
     .string()
@@ -37,7 +41,7 @@ export const companySchema = z.object({
     contact_name: req("Enter the contact person"),
     contact_phone: phone,
     contact_email: optEmail,
-    tin_number: opt,
+    tin_number: optTin,
     country: req(),
     currency: req(),
 });
@@ -64,7 +68,7 @@ export const tenantSchema = z.object({
     name: req("Enter the company name"),
     contact_email: optEmail,
     contact_phone: opt,
-    tin_number: opt,
+    tin_number: optTin,
     country: req(),
     currency: req(),
     vat_rate: z.preprocess(blankToUndef, z.coerce.number().min(0).max(100).optional()),
@@ -160,7 +164,7 @@ export const customerSchema = z.object({
     customer_type: req(),
     name: req("Enter the full name"),
     trade_name: opt,
-    tin_number: opt,
+    tin_number: optTin,
     phone,
     email: optEmail,
     national_id_or_passport: opt,
