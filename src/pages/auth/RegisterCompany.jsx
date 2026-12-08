@@ -72,7 +72,7 @@ export default function RegisterCompany() {
                     <TextField label="Phone" type="tel" required placeholder="+250 7…" {...register("contact_phone")} error={errors.contact_phone} />
                 </FormGrid>
                 <TextField label="Email" type="email" {...register("contact_email")} error={errors.contact_email} />
-                <TextField label="TIN (RRA)" hint="Needed for EBM invoices" {...register("tin_number")} error={errors.tin_number} />
+                <TextField label="TIN (RRA)" inputMode="numeric" maxLength={9} placeholder="123456789" hint="9-digit RRA TIN (needed for EBM invoices)" {...register("tin_number")} error={errors.tin_number} />
                 <FormGrid>
                     <SelectField label="Country" options={["Rwanda", "Uganda", "Kenya", "Tanzania", "Burundi", "DR Congo"].map((c) => [c, c])} {...register("country")} />
                     <SelectField label="Currency" options={["RWF", "UGX", "KES", "TZS", "BIF", "USD"].map((c) => [c, c])} {...register("currency")} />
