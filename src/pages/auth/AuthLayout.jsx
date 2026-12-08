@@ -56,7 +56,6 @@ export default function AuthLayout({ children, headline = "Sign in to Twende", l
     return (
         <div className="flex min-h-screen items-center justify-center bg-bg p-3 sm:p-6">
             <div className="relative w-full max-w-[1080px] overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-line">
-
                 <div className="surface-navy absolute inset-x-0 top-0 h-60 lg:h-[380px]" aria-hidden />
 
                 <div className="relative grid gap-8 p-6 sm:p-10 lg:min-h-[580px] lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12 lg:p-12">
@@ -73,7 +72,6 @@ export default function AuthLayout({ children, headline = "Sign in to Twende", l
                                 <RoadArt />
                             </div>
                         </div>
-
 
                         <ul className="absolute left-12 right-[496px] top-[412px] hidden gap-3 lg:flex">
                             {POINTS.map(([Icon, label]) => (
@@ -106,8 +104,8 @@ export default function AuthLayout({ children, headline = "Sign in to Twende", l
 export function AuthHeading({ title, children }) {
     return (
         <div className="mb-6">
-            <h2 className="text-[32px] font-semibold leading-none tracking-tight text-ink">{title}</h2>
-            {children && <p className="mt-3 text-sm leading-relaxed text-muted">{children}</p>}
+            <h2 className="text-[28px] font-semibold leading-tight tracking-tight text-ink sm:text-[32px]">{title}</h2>
+            {children && <p className="mt-2 text-sm text-muted">{children}</p>}
         </div>
     );
 }
