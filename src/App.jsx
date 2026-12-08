@@ -6,6 +6,7 @@ import { Spinner } from "./components/ui/Feedback.jsx";
 
 const page = (loader) => lazy(loader);
 
+
 const Login = page(() => import("./pages/auth/Login.jsx"));
 const RegisterCompany = page(() => import("./pages/auth/RegisterCompany.jsx"));
 const ActivateOwner = page(() => import("./pages/auth/ActivateOwner.jsx"));
