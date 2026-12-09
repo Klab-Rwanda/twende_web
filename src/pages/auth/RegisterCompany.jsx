@@ -61,6 +61,7 @@ export default function RegisterCompany() {
                 </>
             }
         >
+            
             <AuthSteps current={1} />
             <AuthHeading title="Your company" />
 
