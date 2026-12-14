@@ -58,11 +58,15 @@ export default function Return() {
 
     const v = vehicle.data;
     const before = c?.handover_inspection;
-    const beforePhotos = before?.checklist_data?.photos ?? {};
-    const beforeList = before?.photos ?? [];
-    const beforeNotes = before?.checklist_data?.notes;
+    const beforePhotos = before?.photos ?? {};
+    const beforeList = before?.photo_list ?? [];
+    const beforeNotes = before?.notes;
 
-    const startKm = v?.current_mileage ?? 0;
+    // Same starting point the backend bills from: handover reading, or the
+    // replacement car's reading at the last swap. Not the car's current mileage.
+    const startKm = Number(c.return_start_km ?? before?.odometer ?? v?.current_mileage ?? 0);
+    const startFuel = c.return_start_fuel ?? before?.fuel_level;
+    const startLabel = c.return_start_source === "SWAP" ? "Reading at vehicle swap" : "Handover reading";
     const isTruck = categoryById.get(v?.category_id)?.vehicle_class === "TRUCK";
     const items = isTruck ? [...CHECKLIST_ITEMS, ...TRUCK_CHECKLIST_ITEMS] : CHECKLIST_ITEMS;
     const late = new Date(returnedAt) > new Date(c.expected_return_datetime);
@@ -136,16 +140,16 @@ export default function Return() {
                             />
                         </FormGrid>
                         {late && <Notice tone="warning">Returned after the expected time. Late return is charged beyond the grace period.</Notice>}
-                        <Field label="Odometer (km)" required hint={`Handover reading ${startKm.toLocaleString()} km`}>
+                        <Field label="Odometer (km)" required hint={`${startLabel} ${startKm.toLocaleString()} km`}>
                             <Input type="number" inputMode="numeric" min={startKm} value={mileage} onChange={(e) => setMileage(e.target.value)} className="h-14 text-xl tabular" autoFocus />
                         </Field>
                         {mileage !== "" && Number(mileage) >= startKm && (
                             <p className="text-sm text-muted">Driven: <strong className="text-ink tabular">{(Number(mileage) - startKm).toLocaleString()} km</strong>. Excess km is calculated on the final bill.</p>
                         )}
                         <FuelGauge value={fuel} onChange={setFuel} />
-                        {before?.fuel_fraction != null && (
+                        {startFuel != null && (
                             <p className="-mt-3 text-xs text-muted">
-                                Handover fuel reading: <strong className="text-ink">{before.fuel_fraction === 0 ? "Empty" : before.fuel_fraction === 1 ? "Full" : `${Math.round(before.fuel_fraction * 8)}/8`}</strong>
+                                {c.return_start_source === "SWAP" ? "Fuel at vehicle swap" : "Handover fuel reading"}: <strong className="text-ink">{startFuel === 0 ? "Empty" : startFuel === 1 ? "Full" : `${Math.round(startFuel * 8)}/8`}</strong>
                             </p>
                         )}
                     </div>
