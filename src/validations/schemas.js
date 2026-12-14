@@ -40,7 +40,7 @@ export const companySchema = z.object({
     company_name: req("Enter the company name"),
     contact_name: req("Enter the contact person"),
     contact_phone: phone,
-    contact_email: optEmail,
+    contact_email: z.string().trim().min(1, "Enter an email address. The invitation code is sent there.").pipe(z.email("Enter a valid email address")),
     tin_number: optTin,
     country: req(),
     currency: req(),

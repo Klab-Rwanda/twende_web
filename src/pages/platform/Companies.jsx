@@ -1,14 +1,14 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { BuildingsIcon, CheckCircleIcon, CopyIcon, ProhibitIcon } from "@phosphor-icons/react";
+import { BuildingsIcon, CheckCircleIcon, CopyIcon, EnvelopeSimpleIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { useApiMutation, useAllTenants, usePendingCompanies } from "../../hooks/queries.js";
-import { approveCompany, updateTenant } from "../../api/platform.js";
+import { approveCompany, resendInvitation, updateTenant } from "../../api/platform.js";
 import { fmtDate, label } from "../../lib/format.js";
 import { Card, Mono, PageHeader, StatusBadge, SummaryStrip, Tabs } from "../../components/ui/Display.jsx";
 import { Button } from "../../components/ui/Button.jsx";
 import { ConfirmDialog, Modal } from "../../components/ui/Modal.jsx";
 import { DataTable } from "../../components/ui/DataTable.jsx";
-import { EmptyState } from "../../components/ui/Feedback.jsx";
+import { EmptyState, Notice } from "../../components/ui/Feedback.jsx";
 
 function InvitationModal({ result, onClose }) {
     const link = `${window.location.origin}/activate?token=${encodeURIComponent(result.invitation_token)}`;
@@ -17,8 +17,13 @@ function InvitationModal({ result, onClose }) {
         toast.success("Copied");
     };
     return (
-        <Modal open onClose={onClose} title={`${result.company_name} is approved`} description="Send the owner this one-time invitation. It creates the first company account." footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
+        <Modal open onClose={onClose} title={`${result.company_name}: owner invitation`} description="This one-time code creates the company's first (owner) account." footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
             <div className="flex flex-col gap-4">
+                {result.email_sent ? (
+                    <Notice tone="success" title="Invitation emailed">Sent to {result.sent_to}. You can also share the code below.</Notice>
+                ) : (
+                    <Notice tone="warning" title="Email not sent">{result.message}</Notice>
+                )}
                 <div>
                     <p className="mb-1 text-sm font-semibold text-ink">Invitation code</p>
                     <div className="flex items-center gap-2 rounded-lg bg-sunken p-3">
@@ -55,6 +60,10 @@ export default function Companies() {
         success: "Company status updated",
         invalidate: ["all-tenants", "pending-companies"],
         onSuccess: () => setConfirm(null),
+    });
+    const resend = useApiMutation((id) => resendInvitation(id), {
+        invalidate: ["all-tenants"],
+        onSuccess: (r) => setInvitation(r),
     });
     const companies = (tenants.data ?? []).filter((t) => !t.is_platform);
 
@@ -111,7 +120,14 @@ export default function Companies() {
                                 align: "right",
                                 cell: (t) =>
                                     t.status === "ACTIVE" ? (
-                                        <Button size="sm" variant="danger-outline" icon={ProhibitIcon} onClick={() => setConfirm({ type: "suspend", tenant: t })}>Suspend</Button>
+                                        <span className="inline-flex gap-2">
+                                            {t.owner_invitation_pending && (
+                                                <Button size="sm" variant="ghost" icon={EnvelopeSimpleIcon} loading={resend.isPending && resend.variables === t.id} onClick={() => resend.mutate(t.id)}>
+                                                    Resend invitation
+                                                </Button>
+                                            )}
+                                            <Button size="sm" variant="danger-outline" icon={ProhibitIcon} onClick={() => setConfirm({ type: "suspend", tenant: t })}>Suspend</Button>
+                                        </span>
                                     ) : t.status === "SUSPENDED" ? (
                                         <Button size="sm" variant="ghost" onClick={() => setConfirm({ type: "activate", tenant: t })}>Reactivate</Button>
                                     ) : null,
@@ -134,7 +150,7 @@ export default function Companies() {
                     else setStatus.mutate({ id: t.id, status: { reject: "REJECTED", suspend: "SUSPENDED", activate: "ACTIVE" }[confirm.type] });
                 }}
             >
-                {confirm?.type === "approve" && "Default roles are created and you get an invitation code for the owner."}
+                {confirm?.type === "approve" && `Default roles are created and the owner invitation code is emailed to ${confirm.tenant.contact_email || "the company"}.`}
                 {confirm?.type === "suspend" && "Everyone at this company is blocked from signing in until reactivated."}
                 {confirm?.type === "reject" && "The application is closed. They can apply again."}
                 {confirm?.type === "activate" && "Staff can sign in again."}
